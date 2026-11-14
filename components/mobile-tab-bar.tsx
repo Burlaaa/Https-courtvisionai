@@ -90,12 +90,12 @@ export function MobileTabBar() {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center gap-1 px-0.5 py-2.5 text-[9px] font-medium tracking-wide transition ${
-                active ? "text-[#c8ff4a]" : "text-white/45 active:text-white/80"
+                active ? "text-lime" : "text-white/45 active:text-white/80"
               }`}
             >
               <span
                 className={`grid h-8 w-8 place-items-center rounded-xl transition ${
-                  active ? "bg-[#c8ff4a]/12" : ""
+                  active ? "bg-lime/12" : ""
                 }`}
               >
                 <Icon name={tab.icon} />

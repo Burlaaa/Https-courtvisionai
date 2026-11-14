@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Chip } from "./ui";
 import { LiveBadge } from "./live-badge";
+import { LeagueSwitch } from "./league-switch";
 
 const links = [
   { href: "/", label: "Dashboard" },
@@ -46,6 +47,7 @@ export function Nav() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <LeagueSwitch />
           <LiveBadge />
           <Chip tone="neutral" className="hidden sm:inline-flex">
             EuroLeague 2026-27

@@ -156,3 +156,36 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
 }
+
+/* ---------------------------------------------------------------
+   Tema NBA: stessa interfaccia, palette blu.
+   Le utility Tailwind leggono queste variabili, quindi basta
+   sovrascriverle sull'albero /nba.
+---------------------------------------------------------------- */
+.league-nba {
+  --color-lime: #3b82f6;
+  --color-orange: #3b82f6;
+  --color-orange-soft: #60a5fa;
+  --color-violet: #60a5fa;
+  --color-cyan: #7dd3fc;
+  --color-rose: #fb7185;
+  --color-amber: #93c5fd;
+  --color-mint: #22d3ee;
+  --color-fog: #93a4c2;
+  --color-panel: #0b1220;
+  --color-panel-2: #101a2e;
+  color: #e8eefc;
+}
+
+body:has(.league-nba) {
+  background:
+    radial-gradient(1100px 560px at 12% -8%, rgba(59, 130, 246, 0.22), transparent 62%),
+    radial-gradient(900px 520px at 92% 2%, rgba(96, 165, 250, 0.12), transparent 58%),
+    radial-gradient(700px 420px at 55% 105%, rgba(37, 99, 235, 0.12), transparent 60%),
+    #050b18;
+}
+
+.league-nba ::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: #fff;
+}
