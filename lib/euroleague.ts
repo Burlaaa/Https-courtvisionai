@@ -1470,3 +1470,72 @@ export async function getOpponentShooting(teamId: string): Promise<OpponentShoot
   opponentShootingCache.set(teamId, { at: Date.now(), data });
   return data;
 }
+
+export interface OpponentShootingRank extends OpponentShooting {
+  fgRank: number;
+  threeRank: number;
+  of: number;
+}
+
+let leagueOpponentCache: { at: number; data: Record<string, OpponentShootingRank> } | null = null;
+
+/**
+ * Tiri concessi di tutta la lega in un solo passaggio sui box score delle gare
+ * concluse: serve per dare un rango alle percentuali difensive, che la lega non
+ * pubblica. Costa una lettura per partita, poi resta in cache un'ora.
+ */
+export async function getLeagueOpponentShooting(): Promise<Record<string, OpponentShootingRank>> {
+  if (leagueOpponentCache && Date.now() - leagueOpponentCache.at < 60 * 60_000) return leagueOpponentCache.data;
+
+  const { games } = await normalizedSeason();
+  const completed = games.filter((g) => g.status.completed);
+  const acc = new Map<string, { fgm: number; fga: number; tpm: number; tpa: number; games: number }>();
+  let cursor = 0;
+
+  const bump = (teamId: string, side: Json | undefined) => {
+    const total = side?.total ?? {};
+    const fga = num(total.fieldGoalsAttemptedTotal);
+    if (!teamId || !fga) return;
+    const row = acc.get(teamId) ?? { fgm: 0, fga: 0, tpm: 0, tpa: 0, games: 0 };
+    row.fgm += num(total.fieldGoalsMadeTotal);
+    row.fga += fga;
+    row.tpm += num(total.fieldGoalsMade3);
+    row.tpa += num(total.fieldGoalsAttempted3);
+    row.games += 1;
+    acc.set(teamId, row);
+  };
+
+  const workers = Array.from({ length: 6 }, async () => {
+    while (cursor < completed.length) {
+      const game = completed[cursor++];
+      const stats = await getGameStats(game.id, 3600);
+      if (!stats) continue;
+      // Il lato avversario di ogni gara dice quanto ha concesso la difesa.
+      bump(game.home.id, stats.road);
+      bump(game.away.id, stats.local);
+    }
+  });
+  await Promise.all(workers);
+
+  const rows = [...acc.entries()].map(([teamId, row]) => ({
+    teamId,
+    fgPct: row.fga ? (row.fgm / row.fga) * 100 : 0,
+    threePct: row.tpa ? (row.tpm / row.tpa) * 100 : 0,
+    games: row.games,
+  }));
+
+  const fgValues = rows.map((r) => r.fgPct).filter((v) => v > 0);
+  const threeValues = rows.map((r) => r.threePct).filter((v) => v > 0);
+  const of = rows.filter((r) => r.games > 0).length;
+
+  const data: Record<string, OpponentShootingRank> = {};
+  for (const row of rows) {
+    // Concedere meno è meglio: rango 1 = difesa più ermetica dal tiro.
+    const fgRank = row.fgPct > 0 ? 1 + fgValues.filter((v) => v < row.fgPct - 1e-9).length : of;
+    const threeRank = row.threePct > 0 ? 1 + threeValues.filter((v) => v < row.threePct - 1e-9).length : of;
+    data[row.teamId] = { fgPct: row.fgPct, threePct: row.threePct, games: row.games, fgRank, threeRank, of };
+  }
+
+  leagueOpponentCache = { at: Date.now(), data };
+  return data;
+}

@@ -132,10 +132,12 @@ export function TeamStatsDossier({
   metrics,
   rankings,
   agg,
+  opponent,
 }: {
   metrics: TeamMetrics;
   rankings: TeamRankings;
   agg: ShotAggregate;
+  opponent?: { fgPct: number; threePct: number; fgRank: number; threeRank: number; of: number; games: number } | null;
 }) {
   const pressure = metrics.steals + metrics.blocks;
   return (
@@ -183,6 +185,22 @@ export function TeamStatsDossier({
             <RankRow label="Stoppate" value={metrics.blocks.toFixed(1)} rank={rankings.blocks.rank} of={rankings.blocks.of} />
             <RankRow label="Pressione (STL+BLK)" value={pressure.toFixed(1)} rank={rankings.pressure.rank} of={rankings.pressure.of} />
             <RankRow label="Falli" value={metrics.fouls.toFixed(1)} rank={rankings.fouls.rank} of={rankings.fouls.of} />
+            {opponent && opponent.games > 0 && (
+              <>
+                <RankRow
+                  label="FG% concesso"
+                  value={fmtPct(opponent.fgPct / 100, 1)}
+                  rank={opponent.fgRank}
+                  of={opponent.of}
+                />
+                <RankRow
+                  label="3P% concesso"
+                  value={fmtPct(opponent.threePct / 100, 1)}
+                  rank={opponent.threeRank}
+                  of={opponent.of}
+                />
+              </>
+            )}
             <RankRow label="Rimbalzi offensivi" value={metrics.orb.toFixed(1)} rank={rankings.orb.rank} of={rankings.orb.of} />
             <RankRow label="Ritmo" value={metrics.pace.toFixed(1)} rank={rankings.pace.rank} of={rankings.pace.of} />
           </div>

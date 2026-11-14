@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getInjuries, getRoster, getTeamSchedule, parseResults, type Game } from "@/lib/euroleague";
+import {
+  getInjuries,
+  getLeagueOpponentShooting,
+  getRoster,
+  getTeamSchedule,
+  parseResults,
+  type Game,
+} from "@/lib/euroleague";
 import { aggregateShots, getRecentGames } from "@/lib/analytics";
 import { getLeagueTable, piComponents } from "@/lib/league";
 import { getRosterWithStats, teamPayroll } from "@/lib/player";
@@ -64,12 +71,13 @@ export default async function TeamPage({ params }: Params) {
   const pi = table.pi[id];
   const luck = table.luck[id];
 
-  const [games, schedule, rosterStats, injuries, roster] = await Promise.all([
+  const [games, schedule, rosterStats, injuries, roster, opponentShooting] = await Promise.all([
     getRecentGames(id, 3),
     getTeamSchedule(id),
     getRosterWithStats(id, 9),
     getInjuries(),
     getRoster(id),
+    getLeagueOpponentShooting(),
   ]);
 
   const agg = aggregateShots(games);
@@ -192,7 +200,9 @@ export default async function TeamPage({ params }: Params) {
         </Card>
       </section>
 
-      {metrics && rankings && <TeamStatsDossier metrics={metrics} rankings={rankings} agg={agg} />}
+      {metrics && rankings && (
+        <TeamStatsDossier metrics={metrics} rankings={rankings} agg={agg} opponent={opponentShooting[id] ?? null} />
+      )}
 
       <section className="mt-8">
         <SectionTitle
