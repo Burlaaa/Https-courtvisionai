@@ -1,4 +1,4 @@
-import { getTeamSchedule, parseResults, type Game, type TeamResult } from "./espn";
+import { getTeamSchedule, parseResults, type Game, type TeamResult } from "./euroleague";
 import { restDays } from "./format";
 
 export interface FormSplit {

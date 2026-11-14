@@ -21,6 +21,8 @@ export interface GameSimulation {
   awayCover: (homeSpread: number) => number;
   over: (line: number) => number;
   under: (line: number) => number;
+  /** P(lo < home margin <= hi), used for winning-margin bands. */
+  marginBetween: (lo: number, hi: number) => number;
 }
 
 export interface SimulationInput {
@@ -118,6 +120,8 @@ export function buildSimulation(input: SimulationInput): GameSimulation {
   };
   const over = (line: number) => (iterations - upperBound(totals, line)) / iterations;
   const under = (line: number) => upperBound(totals, line) / iterations;
+  const marginBetween = (lo: number, hi: number) =>
+    Math.max(0, upperBound(margins, hi) - upperBound(margins, lo)) / iterations;
 
   return {
     gameId: input.gameId,
@@ -138,5 +142,6 @@ export function buildSimulation(input: SimulationInput): GameSimulation {
     awayCover,
     over,
     under,
+    marginBetween,
   };
 }

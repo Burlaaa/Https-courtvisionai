@@ -3,6 +3,35 @@
 Analista IA per l'NBA: unisce dati live, un modello statistico trasparente e un motore di analisi del mercato per
 produrre proiezioni, letture tattiche, indici di performance e value bet motivate.
 
+## Avvio sul tuo PC
+
+Serve **Node.js 20 o superiore** (LTS da [nodejs.org](https://nodejs.org)). Il sito parla con le API pubbliche
+dell'EuroLeague, quindi il PC deve avere la connessione attiva.
+
+**Windows** — doppio click su `avvia.bat`. Installa le dipendenze al primo avvio, compila e apre
+`http://localhost:3000`.
+
+**macOS / Linux**
+
+```bash
+./avvia.sh
+```
+
+**A mano, in ogni sistema**
+
+```bash
+npm ci        # solo la prima volta (o npm install)
+npm run build # solo quando il codice cambia
+npm start     # http://localhost:3000
+```
+
+Per modificare il codice usa `npm run dev` (stessa porta, ricarica a caldo, più lento: non è la modalità che
+serve per l'uso normale). Il server ascolta su `0.0.0.0:3000`, quindi dalla stessa rete puoi aprirlo anche dal
+telefono con `http://IP-DEL-PC:3000`. Per fermarlo chiudi la finestra o premi `Ctrl+C`.
+
+Le chiavi opzionali dell'analista AI vanno in un file `.env` nella cartella del progetto (vedi sotto); senza chiavi
+il sito funziona con il motore locale.
+
 ## Cosa fa
 
 - **Dashboard** (`/`) — partite del giorno, quote, probabilità del modello e proiezione del punteggio.
@@ -110,7 +139,7 @@ link affiliati, nessun ROI è verificato in modo indipendente e i loro pronostic
 
 ## Aggiornamento automatico
 
-- **Nessuna pagina prerenderizzata**: tutte le route dati sono `force-dynamic`, quindi ogni richiesta rilegge il feed.
+- **Pagine ISR**: home, market, picks e leaderboard si rigenerano ogni 60 secondi, le schede dettaglio ogni 30; i dati pesanti (slate, dossier, roster) sono memoizzati in memoria per 1-10 minuti.
 - **Sync in tempo reale**: il badge in alto chiama `router.refresh()` ogni 60 secondi, si mette in pausa quando la
   scheda è nascosta, aggiorna subito al ritorno in focus e ha un pulsante per il refresh manuale.
 - **Slate automatico**: se oggi non ci sono partite l'app passa a domani, ieri o dopodomani senza intervento.
@@ -284,9 +313,9 @@ Per la produzione su Sites, imposta le chiavi in **Sites → Secrets**, non nel 
 ## Sviluppo
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run build
+npm run dev        # http://localhost:3000, ricarica a caldo
+npm run build      # build di produzione
+npm start          # serve la build di produzione
 npm run typecheck
 ```
 

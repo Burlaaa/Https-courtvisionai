@@ -1,5 +1,5 @@
 import { clamp, normalCdf, pct, round } from "./analytics";
-import type { Market } from "./espn";
+import type { Market } from "./euroleague";
 import type { GameSimulation } from "./simulation";
 
 /* ------------------------------------------------------------- pricing --- */
@@ -101,7 +101,7 @@ export function buildMarket(raw: Market | undefined): MarketView | null {
   const [overNovig] = devig(ov, un);
 
   return {
-    provider: raw.provider ?? "DraftKings",
+    provider: raw.provider ?? "EuroLeague",
     homeSpread,
     total,
     homeSpreadQuote: side(hs, homeNovig),

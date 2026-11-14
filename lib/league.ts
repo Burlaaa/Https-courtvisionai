@@ -1,4 +1,4 @@
-import { getStandings, getTeamStats, getTeams, type TeamRef } from "./espn";
+import { getStandings, getTeamStats, getTeams, type TeamRef } from "./euroleague";
 import { buildMetrics, leagueFromStandings, type LeagueAverages, type TeamMetrics } from "./analytics";
 
 export interface RankScore {

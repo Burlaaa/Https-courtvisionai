@@ -7,9 +7,9 @@ import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { PwaRegister } from "@/components/pwa-register";
 
 export const metadata: Metadata = {
-  title: "CourtVision AI — Analista basket con dati live",
+  title: "CourtVision AI — Analista EuroLeague con dati live",
   description:
-    "Analista IA per l'NBA: proiezioni, stile di gioco, heat map dei tiri, infortuni, contratti e analisi del mercato con valore atteso.",
+    "Analista IA per l'EuroLeague: proiezioni, stile di gioco, heat map dei tiri, simulazioni Monte Carlo e probabilità del modello sui dati ufficiali della lega.",
   applicationName: "CourtVision AI",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "CourtVision", statusBarStyle: "black-translucent" },
@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
-  themeColor: "#05060a",
+  themeColor: "#0a0705",
   viewportFit: "cover",
 };
 
@@ -44,9 +44,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <div className="max-w-xl">
                 <div className="text-sm font-semibold text-white">CourtVision AI</div>
                 <p className="mt-2 text-[0.72rem] leading-relaxed text-fog">
-                  Analista statistico per l&apos;NBA. I dati arrivano dal feed pubblico ESPN (punteggi, play-by-play,
-                  statistiche, infortuni, contratti, quote DraftKings). Le proiezioni sono calcolate on-demand: non sono
-                  consigli finanziari né garanzie di risultato.
+                  Analista statistico per l&apos;EuroLeague. I dati arrivano dalle API pubbliche ufficiali della lega
+                  (punteggi, play-by-play, tiri con coordinate, box score, classifiche) e le notizie dal feed Eurohoops.
+                  Le proiezioni sono calcolate on-demand: non sono consigli finanziari né garanzie di risultato.
                 </p>
               </div>
               <div className="text-[0.7rem] leading-relaxed text-white/45">
@@ -60,7 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     Analista AI
                   </Link>
                   <Link href="/market" className="text-lime/80 hover:text-lime">
-                    Mercato
+                    Probabilità
                   </Link>
                   <Link href="/fonti" className="text-lime/80 hover:text-lime">
                     Fonti
@@ -69,9 +69,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="mt-8 text-[0.62rem] text-white/25">
-              Dati live: ESPN public endpoints · Verifica opzionale: StatMuse API · Riferimenti: Basketball Reference,
-              NBA.com, NBA Stats, Spotrac, Cleaning the Glass · Quote europee · Nessuna affiliazione con NBA, ESPN o
-              DraftKings.
+              Dati live: API pubbliche EuroLeague Basketball · Notizie: feed Eurohoops · Riferimenti: EuroLeague Stats,
+              RealGM, BasketNews, Proballers · Quote eque del modello in formato decimale · Nessuna affiliazione con
+              EuroLeague Basketball, Eurohoops o i bookmaker citati.
             </div>
           </div>
         </footer>

@@ -25,8 +25,12 @@ const ENDPOINT = "https://api.statmuse.com/sports/nba/v1/ask";
 const DOCS = "https://www.statmuse.com/nba";
 const MAX_QUESTION = 320;
 
+/**
+ * StatMuse espone un endpoint dedicato all'NBA: non lo usiamo per l'EuroLeague
+ * per non mescolare dati di un'altra competizione. Resta disattivato.
+ */
 export function hasStatMuseApi(): boolean {
-  return Boolean(process.env.STATMUSE_API_KEY?.trim());
+  return false;
 }
 
 function prettyLabel(key: string): string {
@@ -55,6 +59,13 @@ function extractStats(payload: unknown): StatMuseStat[] {
 }
 
 export async function askStatMuse(question: string): Promise<StatMuseEvidence | null> {
+  void question;
+  // Nessuna fonte StatMuse verificata per l'EuroLeague: meglio nessuna evidenza
+  // esterna che un dato NBA presentato come EuroLeague.
+  return null;
+}
+
+async function askStatMuseLegacy(question: string): Promise<StatMuseEvidence | null> {
   const key = process.env.STATMUSE_API_KEY?.trim();
   if (!key) return null;
 
@@ -85,7 +96,7 @@ export async function askStatMuse(question: string): Promise<StatMuseEvidence | 
     };
   } catch {
     // The analyst must keep working when the optional source is down or
-    // over quota. The local ESPN-backed answer remains authoritative.
+    // over quota. The local EuroLeague-backed answer remains authoritative.
     return null;
   }
 }

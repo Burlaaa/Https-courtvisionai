@@ -1,5 +1,5 @@
 import { analyzeSlate, getGameAnalysis } from "@/lib/game";
-import { getContract, getInjuries, getNews, getSlate, getStatLeaders, getTeams } from "@/lib/espn";
+import { getContract, getInjuries, getNews, getSlate, getStatLeaders, getTeams } from "@/lib/euroleague";
 import { getRecentGames } from "@/lib/analytics";
 import { getLeagueTable } from "@/lib/league";
 import {
@@ -51,7 +51,7 @@ function json(data: unknown, status = 200) {
   });
 }
 
-/** Retry an empty upstream result once; ESPN occasionally returns a transient 429/empty body. */
+/** Retry an empty upstream result once; EuroLeague occasionally returns a transient 429/empty body. */
 async function retryArray<T>(run: () => Promise<T[]>, attempts = 2, delayMs = 700): Promise<T[]> {
   let out: T[] = [];
   for (let attempt = 0; attempt < attempts; attempt++) {
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
   let playerMatches: PlayerIndexEntry[] = [];
   if (canContainPlayer) {
     // Prefer the direct search for explicit names: it is one request instead
-    // of 30 roster requests and still works when the full index is cold.
+    // of 20 roster requests and still works when the full index is cold.
     const names = properNames(effectiveQuestion);
     if (names.length) {
       const lookup = await Promise.all(

@@ -4,13 +4,12 @@ import {
   getTeamSchedule,
   getTeams,
   parseResults,
-  teamRef,
+  type Game,
   type Injury,
-  type Json,
   type RosterPlayer,
   type TeamRef,
   type TeamResult,
-} from "./espn";
+} from "./euroleague";
 import { getRecentGames, type RecentGame, type TeamMetrics } from "./analytics";
 import { getLeagueTable, type LeagueTable, type Luck, type TeamRankings } from "./league";
 import { getRosterWithStats, teamPayroll, type RosterWithStats } from "./player";
@@ -36,18 +35,20 @@ export interface TeamDossier {
   table: LeagueTable;
 }
 
-export function nextGame(events: Json[], teamId: string): TeamNextGame | null {
+export function nextGame(events: Game[], teamId: string): TeamNextGame | null {
   const now = Date.now();
   const ev = events
-    .filter((e) => !e?.competitions?.[0]?.status?.type?.completed && +new Date(e.date) >= now)
+    .filter((e) => !e.status.completed && +new Date(e.date) >= now)
     .sort((a, b) => +new Date(a.date) - +new Date(b.date))[0];
   if (!ev) return null;
-  const comp = ev.competitions?.[0] ?? {};
-  const competitors: Json[] = comp.competitors ?? [];
-  const me = competitors.find((c) => String(c?.team?.id) === teamId);
-  const opp = competitors.find((c) => String(c?.team?.id) !== teamId);
-  if (!opp) return null;
-  return { date: ev.date, opponent: teamRef(opp.team ?? {}), isHome: me?.homeAway === "home" };
+  const isHome = ev.home.id === teamId;
+  const opp = isHome ? ev.away : ev.home;
+  if (!opp?.id) return null;
+  return {
+    date: ev.date,
+    opponent: { id: opp.id, name: opp.name, shortName: opp.shortName, abbr: opp.abbr, logo: opp.logo },
+    isHome,
+  };
 }
 
 export async function getTeamDossier(

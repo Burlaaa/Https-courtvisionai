@@ -11,7 +11,7 @@ type SortKey = "salary" | "name" | "age" | "experience";
 export function PlayerExplorer({ players }: { players: PlayerIndexEntry[] }) {
   const [query, setQuery] = useState("");
   const [team, setTeam] = useState("all");
-  const [sort, setSort] = useState<SortKey>("salary");
+  const [sort, setSort] = useState<SortKey>("name");
 
   const teams = useMemo(
     () => [...new Map(players.map((p) => [p.teamAbbr, p.teamName])).entries()].sort((a, b) => a[0].localeCompare(b[0])),
@@ -61,7 +61,6 @@ export function PlayerExplorer({ players }: { players: PlayerIndexEntry[] }) {
           onChange={(e) => setSort(e.target.value as SortKey)}
           className="h-9 rounded-lg border border-white/10 bg-black/30 px-2 text-[0.75rem] text-white/80 outline-none focus:border-lime/40"
         >
-          <option value="salary">Ordina per salario</option>
           <option value="name">Ordina per nome</option>
           <option value="age">Ordina per età</option>
           <option value="experience">Ordina per esperienza</option>
@@ -77,12 +76,12 @@ export function PlayerExplorer({ players }: { players: PlayerIndexEntry[] }) {
               <th className="px-2 py-2 font-medium">Squadra</th>
               <th className="px-2 py-2 font-medium">Ruolo</th>
               <th className="px-2 py-2 text-right font-medium">Età</th>
-              <th className="px-2 py-2 text-right font-medium">NBA</th>
+              <th className="px-2 py-2 text-right font-medium">EuroLeague</th>
               <th className="px-2 py-2 text-right font-medium">Salario</th>
               <th className="px-2 py-2 text-right font-medium">Anni</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="cv-auto divide-y divide-white/5">
             {shown.map((p) => (
               <tr key={p.id} className="transition hover:bg-white/[0.02]">
                 <td className="px-2 py-2">

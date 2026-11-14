@@ -1,11 +1,11 @@
 import { clamp, normalCdf, round, type LeagueAverages, type Projection, type TeamMetrics } from "./analytics";
-import { getStatLeaders, type Game, type Injury, type StatLeader } from "./espn";
+import { getStatLeaders, type Game, type Injury, type StatLeader } from "./euroleague";
 import { fmtPct } from "./format";
 
 /**
  * Player props are model estimates, not book prices.
  *
- * ESPN exposes season averages but no player-prop odds. We therefore publish:
+ * EuroLeague exposes season averages but no player-prop odds. We therefore publish:
  * - the model probability of clearing a conservative line;
  * - the fair decimal odds (1 / probability);
  * - the minimum decimal price needed for a 3% expected value.

@@ -1,4 +1,4 @@
-import type { NewsItem, TeamRef } from "./espn";
+import type { NewsItem, TeamRef } from "./euroleague";
 import { clamp } from "./analytics";
 
 export type NewsTone = "positive" | "negative" | "neutral";
@@ -65,7 +65,7 @@ function mentionsTeam(text: string, team: TeamRef): boolean {
 }
 
 /**
- * ESPN's news endpoint is league-wide, not a verified locker-room feed. The
+ * EuroLeague's news endpoint is league-wide, not a verified locker-room feed. The
  * signal is deliberately small and capped: headlines can add context, but they
  * must never dominate a projection built on results and availability.
  */
@@ -99,8 +99,8 @@ export function buildNewsSignals(news: NewsItem[], teams: TeamRef[]): NewsSignal
       headlines: headlines.slice(0, 3),
       summary:
         adjustment < 0
-          ? "Notizie ESPN con tono negativo: peso ridotto, massimo -0,6 punti."
-          : "Notizie ESPN con tono positivo: peso ridotto, massimo +0,6 punti.",
+          ? "Notizie EuroLeague con tono negativo: peso ridotto, massimo -0,6 punti."
+          : "Notizie EuroLeague con tono positivo: peso ridotto, massimo +0,6 punti.",
     });
   }
 

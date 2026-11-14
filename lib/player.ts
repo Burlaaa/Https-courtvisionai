@@ -9,7 +9,7 @@ import {
   type Json,
   type PlayerContract,
   type RosterPlayer,
-} from "./espn";
+} from "./euroleague";
 import { clamp, round, type TeamMetrics } from "./analytics";
 
 export interface PlayerSeason {
@@ -172,7 +172,7 @@ export function gameLogFromOverview(ov: Json): PlayerGameLine[] {
     .filter(Boolean) as PlayerGameLine[];
 }
 
-export async function getPlayerProfile(athleteId: string): Promise<PlayerProfile | null> {
+async function getPlayerProfileUncached(athleteId: string): Promise<PlayerProfile | null> {
   const [summary, core, overview] = await Promise.all([
     getAthleteSummary(athleteId),
     getAthleteCore(athleteId),
@@ -225,7 +225,7 @@ export async function getPlayerProfile(athleteId: string): Promise<PlayerProfile
   };
 }
 
-/** Fallback contract from the ESPN roster: the core host is not reachable from Workers. */
+/** Fallback contract from the EuroLeague roster: the core host is not reachable from Workers. */
 export async function contractFromRoster(teamId: string, athleteId: string): Promise<PlayerContract | null> {
   const roster = await getRoster(teamId);
   const p = roster.find((r) => r.id === athleteId);
@@ -306,7 +306,7 @@ export async function getPlayerIndex(): Promise<PlayerIndexEntry[]> {
   );
 
   players.sort((a, b) => (b.salary ?? 0) - (a.salary ?? 0));
-  // Never cache an empty result: a transient ESPN failure would otherwise
+  // Never cache an empty result: a transient EuroLeague failure would otherwise
   // make all named-player questions fail for the next 30 minutes.
   if (players.length) indexCache = { at: Date.now(), data: players };
   return players;
@@ -319,7 +319,7 @@ export async function searchPlayersByName(query: string): Promise<PlayerIndexEnt
     id: p.id,
     name: p.name,
     teamAbbr: "",
-    teamName: p.teamName ?? "NBA",
+    teamName: p.teamName ?? "EuroLeague",
     teamLogo: "",
     headshot: p.headshot,
   }));
@@ -332,7 +332,19 @@ export interface RosterWithStats extends RosterPlayer {
   pi: number | null;
 }
 
+const rosterStatsCache = new Map<string, { at: number; data: RosterWithStats[] }>();
+
 export async function getRosterWithStats(teamId: string, limit = 9): Promise<RosterWithStats[]> {
+  const cacheKey = `${teamId}:${limit}`;
+  const hit = rosterStatsCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.data;
+  const data = await loadRosterWithStats(teamId, limit);
+  if (rosterStatsCache.size > 30) rosterStatsCache.clear();
+  rosterStatsCache.set(cacheKey, { at: Date.now(), data });
+  return data;
+}
+
+async function loadRosterWithStats(teamId: string, limit = 9): Promise<RosterWithStats[]> {
   const roster = await getRoster(teamId);
   const candidates = roster
     .filter((p) => (p.experience ?? 0) >= 0)
@@ -362,4 +374,16 @@ export function teamPayroll(roster: RosterPlayer[]) {
 
 export function ratingsNote(metrics: TeamMetrics): string {
   return `ORtg ${metrics.offRtg.toFixed(1)} · DRtg ${metrics.defRtg.toFixed(1)} · Net ${metrics.netRtg > 0 ? "+" : ""}${metrics.netRtg.toFixed(1)}`;
+}
+
+/** Profile pages request the same athlete twice (metadata + body). */
+const profileCache = new Map<string, { at: number; data: PlayerProfile | null }>();
+
+export async function getPlayerProfile(athleteId: string): Promise<PlayerProfile | null> {
+  const hit = profileCache.get(athleteId);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.data;
+  const data = await getPlayerProfileUncached(athleteId);
+  if (profileCache.size > 60) profileCache.clear();
+  profileCache.set(athleteId, { at: Date.now(), data });
+  return data;
 }

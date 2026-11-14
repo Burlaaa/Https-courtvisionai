@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getInjuries, getRoster, getTeamSchedule, parseResults, teamRef, type Json } from "@/lib/espn";
+import { getInjuries, getRoster, getTeamSchedule, parseResults, type Game } from "@/lib/euroleague";
 import { aggregateShots, getRecentGames } from "@/lib/analytics";
 import { getLeagueTable, piComponents } from "@/lib/league";
 import { getRosterWithStats, teamPayroll } from "@/lib/player";
@@ -12,7 +12,7 @@ import { HeatLegend, ShotCourt, ZoneTable } from "@/components/court";
 import { HighlightsFeed } from "@/components/highlights";
 import { Callout, Card, Chip, Empty, SectionTitle, Stat, TeamLogo } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -23,18 +23,20 @@ export async function generateMetadata({ params }: Params) {
   return { title: `${ref?.name ?? "Squadra"} · CourtVision AI` };
 }
 
-function upcoming(events: Json[], teamId: string) {
+function upcoming(events: Game[], teamId: string) {
   const now = Date.now();
   const ev = events
-    .filter((e) => !e?.competitions?.[0]?.status?.type?.completed && +new Date(e.date) >= now)
+    .filter((e) => !e.status.completed && +new Date(e.date) >= now)
     .sort((a, b) => +new Date(a.date) - +new Date(b.date))[0];
   if (!ev) return null;
-  const comp = ev.competitions?.[0] ?? {};
-  const competitors: Json[] = comp.competitors ?? [];
-  const me = competitors.find((c) => String(c?.team?.id) === teamId);
-  const opp = competitors.find((c) => String(c?.team?.id) !== teamId);
-  if (!opp) return null;
-  return { date: ev.date, opponent: teamRef(opp.team ?? {}), isHome: me?.homeAway === "home" };
+  const isHome = ev.home.id === teamId;
+  const opp = isHome ? ev.away : ev.home;
+  if (!opp?.id) return null;
+  return {
+    date: ev.date,
+    opponent: { id: opp.id, name: opp.name, shortName: opp.shortName, abbr: opp.abbr, logo: opp.logo },
+    isHome,
+  };
 }
 
 const fmtMetric = (key: string, value: number) => {
@@ -331,7 +333,7 @@ export default async function TeamPage({ params }: Params) {
 
       <section className="mt-8 grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div>
-          <SectionTitle kicker="Contratti" title="Monte ingaggi" hint="Salari della stagione corrente dal roster ESPN." />
+          <SectionTitle kicker="Contratti" title="Monte ingaggi" hint="Salari della stagione corrente dal roster EuroLeague." />
           <Card>
             <div className="grid grid-cols-3 gap-2">
               <Stat label="Payroll" value={fmtSalary(payroll.total)} tone="lime" />
@@ -357,7 +359,7 @@ export default async function TeamPage({ params }: Params) {
         </div>
 
         <div>
-          <SectionTitle kicker="Infermeria" title="Disponibilità" hint="Report ESPN per la squadra." />
+          <SectionTitle kicker="Infermeria" title="Disponibilità" hint="Report EuroLeague per la squadra." />
           <Card padded={false} className="overflow-hidden">
             {teamInjuries.length ? (
               <div className="divide-y divide-white/5">

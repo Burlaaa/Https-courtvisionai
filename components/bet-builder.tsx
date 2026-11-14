@@ -15,7 +15,7 @@ type Filter = "all" | "book" | "prop";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Tutte" },
-  { id: "book", label: "Quote book" },
+  { id: "book", label: "Book" },
   { id: "prop", label: "Giocatori" },
 ];
 

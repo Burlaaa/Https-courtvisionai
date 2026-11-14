@@ -1,5 +1,5 @@
-import type { Json, TeamRef, TeamSeason } from "./espn";
-import { getGameSummary, getLastGameId, getTeamSchedule } from "./espn";
+import type { Json, TeamRef, TeamSeason } from "./euroleague";
+import { getGameSummary, getLastGameId, getTeamSchedule } from "./euroleague";
 import { buildHighlights, type Highlight } from "./highlights";
 
 export const HOOP = { x: 25, y: 0.24 };
@@ -58,7 +58,8 @@ export interface TeamMetrics {
   source: "stats" | "standings";
 }
 
-const LEAGUE_PACE = 99.5;
+// EuroLeague: ~74 possessi per squadra a partita (40 minuti).
+const LEAGUE_PACE = 74.5;
 
 export function buildMetrics(
   team: TeamRef,
@@ -82,7 +83,7 @@ export function buildMetrics(
   const pa = season?.pa ?? pts;
 
   const poss = hasStats ? fga + 0.44 * fta - orb + tov : LEAGUE_PACE;
-  const pace = clamp(poss > 40 ? poss : LEAGUE_PACE, 85, 115);
+  const pace = clamp(poss > 40 ? poss : LEAGUE_PACE, 60, 92);
   const offRtg = (pts / pace) * 100;
   const defRtg = (pa / pace) * 100;
 
@@ -339,8 +340,6 @@ export function parseTeamPlays(plays: Json[], teamId: string): PbpStats {
       const run = (runByPeriod.get(period) ?? 0) + score;
       runByPeriod.set(period, run);
       biggestRun = Math.max(biggestRun, run);
-      if (/dunk|layup|hook|tip/i.test(typeText) || /dunk|layup|hook|tip/i.test(text)) paintPoints += score;
-      if (/fast ?break|running/i.test(text) && !/running jump/i.test(text)) fastBreakPoints += score;
     }
   }
 
@@ -348,6 +347,13 @@ export function parseTeamPlays(plays: Json[], teamId: string): PbpStats {
   const tpa = shots.filter((s) => s.points === 3).length;
   const tpm = shots.filter((s) => s.points === 3 && s.made).length;
   const points = shots.reduce((acc, s) => acc + (s.made ? s.points : 0), 0);
+  // Punti in area dalle coordinate reali del tiro, non dal testo del play-by-play.
+  paintPoints = shots
+    .filter((s) => s.made && (s.zone === "rim" || s.zone === "paint"))
+    .reduce((acc, s) => acc + s.points, 0);
+  fastBreakPoints = teamPlays
+    .filter((p) => p?.fastBreak && p?.scoringPlay)
+    .reduce((acc, p) => acc + Number(p?.scoreValue ?? 0), 0);
 
   const playTypes: PlayTypeStat[] = [...typeMap.entries()]
     .map(([label, v]) => ({
@@ -361,7 +367,7 @@ export function parseTeamPlays(plays: Json[], teamId: string): PbpStats {
     .sort((a, b) => b.attempts - a.attempts);
 
   return {
-    possessions: fga + 0.44 * 0 + turnovers,
+    possessions: fga + turnovers,
     fga,
     fgm,
     tpa,
@@ -528,11 +534,23 @@ export async function getRecentGame(teamId: string, before?: string): Promise<Re
 }
 
 /** Last N completed games with shot charts, box scores and highlights. */
+const recentGamesCache = new Map<string, { at: number; data: RecentGame[] }>();
+
 export async function getRecentGames(teamId: string, count = 3, before?: string): Promise<RecentGame[]> {
+  const cacheKey = `${teamId}:${count}:${before ?? "now"}`;
+  const hit = recentGamesCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.data;
+  const data = await loadRecentGames(teamId, count, before);
+  if (recentGamesCache.size > 40) recentGamesCache.clear();
+  recentGamesCache.set(cacheKey, { at: Date.now(), data });
+  return data;
+}
+
+async function loadRecentGames(teamId: string, count = 3, before?: string): Promise<RecentGame[]> {
   const events = await getTeamSchedule(teamId);
   const cutoff = before ? +new Date(before) : Date.now();
   const done = events
-    .filter((e) => e?.competitions?.[0]?.status?.type?.completed)
+    .filter((e) => e.status.completed)
     .filter((e) => +new Date(e.date) < cutoff)
     .sort((a, b) => +new Date(b.date) - +new Date(a.date))
     .slice(0, Math.max(1, count));
@@ -670,7 +688,7 @@ export interface LeagueAverages {
 /** League scoring level, used to shrink early-season ratings toward the mean. */
 export function leagueFromStandings(standings: Record<string, TeamSeason>): LeagueAverages {
   const rows = Object.values(standings).filter((t) => t.gp >= 3 && t.pf > 0 && t.pa > 0);
-  if (!rows.length) return { off: 113.5, def: 113.5, pace: 99.5, teams: 0 };
+  if (!rows.length) return { off: 80.5, def: 80.5, pace: LEAGUE_PACE, teams: 0 };
   const avg = (f: (t: TeamSeason) => number) => rows.reduce((s, t) => s + f(t), 0) / rows.length;
   return { off: avg((t) => t.pf), def: avg((t) => t.pa), pace: LEAGUE_PACE, teams: rows.length };
 }
@@ -728,7 +746,7 @@ export function projectGame(
     news?: { home: number; away: number };
   } = {},
 ): Projection {
-  const league = opts.league ?? { off: 113.5, def: 113.5, pace: LEAGUE_PACE, teams: 0 };
+  const league = opts.league ?? { off: 80.5, def: 80.5, pace: LEAGUE_PACE, teams: 0 };
   const possessions = (home.pace + away.pace) / 2;
   const K = 12;
   const shrink = (value: number, gp: number, base: number) => base + (value - base) * (gp / (gp + K));
@@ -800,7 +818,7 @@ export function projectGame(
   if (newsHome || newsAway) {
     adjustments.push({
       key: "news",
-      label: "Notizie e voci ESPN",
+      label: "Notizie e voci EuroLeague",
       home: newsHome,
       away: newsAway,
       note: "Segnale testuale conservativo, massimo ±0,6 punti. Non è una notizia verificata.",

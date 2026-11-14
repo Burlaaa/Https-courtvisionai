@@ -1,7 +1,5 @@
 import type { GameAnalysis } from "@/lib/game";
-import { bet365Url } from "@/lib/bet365";
-import { fmtOdds, fmtPct, fmtSigned } from "@/lib/format";
-import { Bet365Button } from "./bet365-button";
+import { fmtPct, fmtSigned } from "@/lib/format";
 import { Card, Chip, Stat } from "./ui";
 
 function formLabel(wins: number, losses: number) {
@@ -10,9 +8,8 @@ function formLabel(wins: number, losses: number) {
 
 export function SimulationPanel({ analysis }: { analysis: GameAnalysis }) {
   const sim = analysis.simulation;
-  const best = analysis.bestPick;
-  const spread = analysis.primary?.homeSpread;
-  const total = analysis.primary?.total;
+  const modelSpread = -Math.round(sim.meanMargin * 2) / 2;
+  const modelTotal = Math.round(sim.meanTotal * 2) / 2;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
@@ -35,76 +32,74 @@ export function SimulationPanel({ analysis }: { analysis: GameAnalysis }) {
         </div>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {typeof spread === "number" && (
-            <div className="rounded-xl border border-white/6 bg-white/[0.02] px-3 py-2.5">
-              <div className="label">Copertura spread {spread > 0 ? "+" : ""}{spread}</div>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="mono text-sm font-semibold text-white">{analysis.game.home.abbr}</span>
-                <span className="mono text-sm font-semibold text-lime">{fmtPct(sim.homeCover(spread), 1)}</span>
-                <span className="mono text-sm font-semibold text-cyan">{fmtPct(sim.awayCover(spread), 1)}</span>
-                <span className="mono text-sm font-semibold text-white">{analysis.game.away.abbr}</span>
-              </div>
+          <div className="rounded-xl border border-white/6 bg-white/[0.02] px-3 py-2.5">
+            <div className="label">
+              Copertura spread modello {modelSpread > 0 ? "+" : ""}
+              {modelSpread}
             </div>
-          )}
-          {typeof total === "number" && (
-            <div className="rounded-xl border border-white/6 bg-white/[0.02] px-3 py-2.5">
-              <div className="label">Totale {total}</div>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="mono text-sm font-semibold text-cyan">Under {fmtPct(sim.under(total), 1)}</span>
-                <span className="mono text-sm font-semibold text-lime">Over {fmtPct(sim.over(total), 1)}</span>
-              </div>
+            <div className="mt-1 flex items-baseline justify-between gap-2">
+              <span className="mono text-sm font-semibold text-white">{analysis.game.home.abbr}</span>
+              <span className="mono text-sm font-semibold text-lime">{fmtPct(sim.homeCover(modelSpread), 1)}</span>
+              <span className="mono text-sm font-semibold text-cyan">{fmtPct(sim.awayCover(modelSpread), 1)}</span>
+              <span className="mono text-sm font-semibold text-white">{analysis.game.away.abbr}</span>
             </div>
-          )}
+          </div>
+          <div className="rounded-xl border border-white/6 bg-white/[0.02] px-3 py-2.5">
+            <div className="label">Totale modello {modelTotal}</div>
+            <div className="mt-1 flex items-baseline justify-between gap-2">
+              <span className="mono text-sm font-semibold text-cyan">Under {fmtPct(sim.under(modelTotal), 1)}</span>
+              <span className="mono text-sm font-semibold text-lime">Over {fmtPct(sim.over(modelTotal), 1)}</span>
+            </div>
+          </div>
         </div>
 
         <p className="mt-3 text-[0.62rem] leading-relaxed text-white/35">
           Ogni simulazione estrae un ritmo comune e l’esecuzione delle due squadre. La proiezione incorpora forma
-          recente, riposo, split casa/trasferta, infortuni e notizie ESPN; il mercato resta un ancoraggio separato.
+          recente, riposo, split casa/trasferta, infortuni e notizie EuroLeague; il mercato resta un ancoraggio separato.
         </p>
       </Card>
 
       <Card className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-lime/10 blur-3xl" />
         <div className="relative">
           <div className="flex items-center justify-between gap-2">
-            <div className="label">Migliore scommessa simulata</div>
-            <Chip tone={best ? (best.rating === "Forte" ? "lime" : "cyan") : "amber"}>
-              {best ? best.rating : "no bet"}
-            </Chip>
+            <div className="label">Quote eque del modello</div>
+            <Chip tone="cyan">1 / probabilità</Chip>
           </div>
-
-          {best ? (
-            <>
-              <div className="mt-3 text-xl font-bold leading-tight text-white">{best.label}</div>
-              <div className="mono mt-1 text-[0.66rem] text-fog">
-                {best.gameLabel} · quota {fmtOdds(best.american)} · {best.provider}
+          <div className="mt-3 space-y-2">
+            {[
+              {
+                label: `${analysis.game.home.abbr} vince`,
+                probability: sim.homeWinProb,
+              },
+              {
+                label: `${analysis.game.away.abbr} vince`,
+                probability: sim.awayWinProb,
+              },
+              {
+                label: `${analysis.game.home.abbr} ${modelSpread > 0 ? "+" : ""}${modelSpread}`,
+                probability: sim.homeCover(modelSpread),
+              },
+              {
+                label: `Over ${modelTotal}`,
+                probability: sim.over(modelTotal),
+              },
+            ].map((row) => (
+              <div
+                key={row.label}
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/6 bg-white/[0.02] px-3 py-2"
+              >
+                <span className="truncate text-[0.74rem] font-medium text-white/85">{row.label}</span>
+                <span className="mono text-[0.7rem] text-fog">{fmtPct(row.probability, 1)}</span>
+                <span className="mono w-14 text-right text-[0.8rem] font-semibold text-lime">
+                  {(1 / Math.max(0.001, row.probability)).toFixed(2)}
+                </span>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <Stat label="Prob. sim." value={fmtPct(best.prob, 1)} tone="lime" />
-                <Stat label="EV" value={`+${(best.ev * 100).toFixed(1)}%`} tone="lime" />
-                <Stat label="Stake" value={`${best.stake}%`} />
-              </div>
-              <p className="mt-3 text-[0.7rem] leading-relaxed text-white/55">{best.rationale}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Chip tone="neutral">{best.simulated ? "simulazione" : "modello"}</Chip>
-                <Chip tone="neutral">conf. {best.confidence}/100</Chip>
-              </div>
-              <Bet365Button
-                href={bet365Url()}
-                label={best.label}
-                gameLabel={best.gameLabel}
-                odds={fmtOdds(best.american)}
-                note
-              />
-            </>
-          ) : (
-            <div className="mt-4 rounded-xl border border-dashed border-white/10 bg-white/[0.01] px-4 py-6 text-center">
-              <div className="text-sm font-semibold text-white/70">Nessun edge simulato</div>
-              <p className="mt-1 text-[0.68rem] leading-relaxed text-fog">
-                Le 10.000 partite non trovano un prezzo abbastanza favorevole. Non forzare una giocata.
-              </p>
-            </div>
-          )}
+            ))}
+          </div>
+          <p className="mt-3 text-[0.62rem] leading-relaxed text-white/35">
+            La colonna arancio è la quota equa (1 / probabilità). Non è una quota del book: confrontala con il prezzo
+            reale, che include il margine dell&apos;operatore.
+          </p>
         </div>
       </Card>
 
@@ -202,10 +197,10 @@ export function SimulationPanel({ analysis }: { analysis: GameAnalysis }) {
                 )}
               </ul>
             ) : (
-              <p className="mt-1.5 text-[0.68rem] text-white/35">Nessuna notizia ESPN associata alle due squadre.</p>
+              <p className="mt-1.5 text-[0.68rem] text-white/35">Nessuna notizia EuroLeague associata alle due squadre.</p>
             )}
             <p className="mt-2 text-[0.58rem] leading-relaxed text-white/30">
-              Le voci di spogliatoio sono trattate come contesto, non come dati verificati. La fonte è ESPN News.
+              Le voci di spogliatoio sono trattate come contesto, non come dati verificati. La fonte è EuroLeague News.
             </p>
           </div>
         </div>

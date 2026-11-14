@@ -1,6 +1,6 @@
 import type { RecentGame, ShotAggregate, TeamMetrics } from "./analytics";
 import { fmtPct } from "./format";
-import type { Injury, TeamResult } from "./espn";
+import type { Injury, TeamResult } from "./euroleague";
 import type { TeamRankings } from "./league";
 import type { RosterWithStats } from "./player";
 

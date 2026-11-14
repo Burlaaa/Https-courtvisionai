@@ -1,7 +1,5 @@
 import type { GameAnalysis } from "@/lib/game";
-import { bet365Url } from "@/lib/bet365";
-import { fmtOdds, fmtPct, fmtSigned } from "@/lib/format";
-import { Bet365Button } from "./bet365-button";
+import { fmtPct, fmtSigned } from "@/lib/format";
 import { Callout, Card, Chip, Stat } from "./ui";
 
 function formLine(wins: number, losses: number, margin: number) {
@@ -14,23 +12,24 @@ function restLine(days: number | null) {
   return `${days} giorni`;
 }
 
+const fair = (probability: number) => (1 / Math.max(0.001, Math.min(0.999, probability))).toFixed(2);
+
 export function MatchThesis({ analysis }: { analysis: GameAnalysis }) {
-  const { game, bestPick, forms, newsSignals, injuries, tactical, simulation, primary } = analysis;
-  const best = bestPick;
+  const { game, forms, newsSignals, injuries, tactical, simulation } = analysis;
   const home = game.home;
   const away = game.away;
   const out = injuries.filter((i) => /out|doubtful|questionable|day-to-day/i.test(i.status));
   const news = newsSignals
     .map((signal) => `${signal.teamAbbr} ${signal.adjustment > 0 ? "+" : ""}${signal.adjustment.toFixed(1)}`)
     .join(" · ");
+  const favorite = simulation.homeWinProb >= simulation.awayWinProb ? home : away;
+  const favoriteProb = Math.max(simulation.homeWinProb, simulation.awayWinProb);
 
   const factors = [
     {
       label: "Simulazione",
-      value: best ? `${fmtPct(best.prob, 1)} vs ${fmtPct(best.implied, 1)} implied` : `${fmtPct(simulation.homeWinProb, 1)} casa · ${fmtPct(simulation.awayWinProb, 1)} ospite`,
-      note: best
-        ? `${best.simulationIterations?.toLocaleString("it-IT") ?? "10.000"} gare simulate; il modello vede ${fmtPct(best.edge, 1)} di edge.`
-        : "La distribuzione non offre un lato con EV sufficiente.",
+      value: `${fmtPct(simulation.homeWinProb, 1)} ${home.abbr} · ${fmtPct(simulation.awayWinProb, 1)} ${away.abbr}`,
+      note: `${simulation.iterations.toLocaleString("it-IT")} partite simulate con seed deterministico: la distribuzione, non un pronostico secco.`,
     },
     {
       label: "Forma L5",
@@ -50,12 +49,14 @@ export function MatchThesis({ analysis }: { analysis: GameAnalysis }) {
     {
       label: "Notizie",
       value: news || "nessun segnale associato",
-      note: "Headline ESPN, non voci di spogliatoio verificate; impatto massimo ±0,6 punti.",
+      note: "Headline Eurohoops, non voci di spogliatoio verificate; impatto massimo ±0,6 punti.",
     },
     {
       label: "Infortuni",
-      value: out.length ? `${out.length} giocatori out/doubtful` : "report senza assenze rilevanti",
-      note: out.length ? out.slice(0, 3).map((i) => i.name).join(", ") + (out.length > 3 ? "…" : "") : "Il report può cambiare fino al tip-off.",
+      value: out.length ? `${out.length} giocatori out/doubtful` : "report non pubblicato dalla lega",
+      note: out.length
+        ? out.slice(0, 3).map((i) => i.name).join(", ") + (out.length > 3 ? "…" : "")
+        : "EuroLeague non diffonde un injury report strutturato: controlla BasketNews, Eurohoops e i canali dei club.",
     },
     {
       label: "Stile",
@@ -64,47 +65,35 @@ export function MatchThesis({ analysis }: { analysis: GameAnalysis }) {
     },
     {
       label: "Mercato",
-      value: primary ? `${primary.provider} · spread ${primary.homeSpread ?? "n/d"} · totale ${primary.total ?? "n/d"}` : "quote non disponibili",
-      note: best ? `Quota europea ${fmtOdds(best.american)} sul lato scelto.` : "Senza prezzo non c'è una bet da valutare.",
+      value: "quote book non disponibili",
+      note: "Nessun feed pubblico espone le quote EuroLeague: il sito pubblica probabilità e quote eque del modello, non prezzi del book.",
     },
   ];
 
   return (
     <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
       <Card className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-44 w-44 rounded-full bg-lime/10 blur-3xl" />
         <div className="relative">
           <div className="flex items-center justify-between gap-2">
-            <div className="label">Cosa puntare</div>
-            <Chip tone={best ? (best.rating === "Forte" ? "lime" : "cyan") : "amber"}>{best ? best.rating : "no bet"}</Chip>
+            <div className="label">Pronostico del modello</div>
+            <Chip tone="lime">EuroLeague</Chip>
           </div>
-          {best ? (
-            <>
-              <div className="mt-3 text-xl font-bold leading-tight text-white">{best.label}</div>
-              <div className="mono mt-1 text-[0.68rem] text-fog">
-                {best.gameLabel} · quota {fmtOdds(best.american)} · {best.provider}
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <Stat label="Prob. simulata" value={fmtPct(best.prob, 1)} tone="lime" />
-                <Stat label="EV" value={`+${(best.ev * 100).toFixed(1)}%`} tone="lime" />
-                <Stat label="Stake" value={`${best.stake}%`} />
-              </div>
-              <p className="mt-3 text-[0.72rem] leading-relaxed text-white/55">{best.rationale}</p>
-              <Bet365Button href={bet365Url()} label={best.label} gameLabel={best.gameLabel} odds={fmtOdds(best.american)} />
-            </>
-          ) : (
-            <>
-              <div className="mt-3 text-lg font-bold leading-tight text-white">Nessun edge abbastanza solido</div>
-              <p className="mt-2 text-[0.74rem] leading-relaxed text-white/55">
-                Il modello non trova un prezzo abbastanza generoso rispetto alla probabilità simulata. La scelta
-                disciplinata è passare, non forzare una giocata solo perché c&apos;è una partita.
-              </p>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <Stat label="Casa (sim)" value={fmtPct(simulation.homeWinProb, 1)} tone="lime" />
-                <Stat label="Ospite (sim)" value={fmtPct(simulation.awayWinProb, 1)} tone="cyan" />
-              </div>
-            </>
-          )}
+          <div className="mt-3 text-xl font-bold leading-tight text-white">
+            {favorite.shortName} favorita ({fmtPct(favoriteProb, 1)})
+          </div>
+          <div className="mono mt-1 text-[0.68rem] text-fog">
+            {away.abbr} {analysis.projection.awayPts.toFixed(1)} – {analysis.projection.homePts.toFixed(1)} {home.abbr} · totale{" "}
+            {analysis.projection.total.toFixed(1)}
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <Stat label={`${home.abbr} vince`} value={fmtPct(simulation.homeWinProb, 1)} tone="lime" />
+            <Stat label={`${away.abbr} vince`} value={fmtPct(simulation.awayWinProb, 1)} tone="cyan" />
+            <Stat label="Quota equa" value={fair(favoriteProb)} sub="non è un prezzo del book" />
+          </div>
+          <p className="mt-3 text-[0.72rem] leading-relaxed text-white/55">
+            La quota equa è semplicemente <span className="mono text-white/80">1 / probabilità</span>: dice quanto dovrebbe
+            pagare un book senza margine. Se il prezzo reale è più alto, la giocata ha valore; sotto, no.
+          </p>
         </div>
       </Card>
 
@@ -128,9 +117,9 @@ export function MatchThesis({ analysis }: { analysis: GameAnalysis }) {
 
       <div className="lg:col-span-2">
         <Callout tone="amber">
-          <strong className="font-semibold">La tesi non è una garanzia.</strong> La probabilità è simulata, l&apos;EV dipende
-          dal prezzo e il prezzo può cambiare. Verifica la quota nel book, controlla il report infortuni al tip-off e
-          usa uno stake che puoi permetterti di perdere. Gioco vietato ai minori di 18 anni.
+          <strong className="font-semibold">La tesi non è una garanzia.</strong> La probabilità è simulata e la quota equa
+          non è un prezzo reale. Verifica la quota nel tuo book, controlla le condizioni dei roster al tip-off e usa uno
+          stake che puoi permetterti di perdere. Gioco vietato ai minori di 18 anni.
         </Callout>
       </div>
     </div>

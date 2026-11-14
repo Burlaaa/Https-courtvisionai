@@ -11,8 +11,8 @@ export default function OfflinePage() {
         <p className="mono text-xs uppercase tracking-[0.2em] text-lime">Connessione assente</p>
         <h1 className="display mt-3 text-3xl font-semibold">Sei offline</h1>
         <p className="mt-3 text-sm text-white/60">
-          CourtVision ha bisogno di rete per leggere partite, quote e notizie aggiornate. Riprova quando la connessione
-          torna disponibile.
+          CourtVision ha bisogno di rete per leggere partite, statistiche e notizie aggiornate. Riprova quando la
+          connessione torna disponibile.
         </p>
         <Link href="/" className="btn btn-primary mt-6">
           Riprova

@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { getInjuries, getSlate } from "@/lib/espn";
+import { getSlate } from "@/lib/euroleague";
 import { analyzeSlate } from "@/lib/game";
 import { getLeagueTable, leaders } from "@/lib/league";
-import { fmtOdds, fmtPct, fmtSigned } from "@/lib/format";
+import { fmtPct, fmtSigned } from "@/lib/format";
 import { PerfGauge } from "@/components/perf";
 import { Callout, Card, Chip, SectionTitle, Stat, TeamLogo } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const num = (n: number, d = 1) => n.toFixed(d);
 
@@ -38,41 +38,46 @@ function LeaderList({
 
 export default async function InsightsPage() {
   const slate = await getSlate();
-  const [table, slateAnalysis, injuries] = await Promise.all([
+  const [table, slateAnalysis] = await Promise.all([
     getLeagueTable(),
     analyzeSlate(slate.games, slate.date, slate.label),
-    getInjuries(),
   ]);
 
   const bestTeams = table.teams.slice(0, 5);
   const luckiest = [...table.teams].sort((a, b) => (table.luck[b.team.id]?.delta ?? 0) - (table.luck[a.team.id]?.delta ?? 0));
   const unluckiest = [...luckiest].reverse();
 
-  const injuryCount = new Map<string, number>();
-  for (const i of injuries) {
-    if (/out|suspension/i.test(i.status)) injuryCount.set(i.teamId, (injuryCount.get(i.teamId) ?? 0) + 1);
-  }
-  const mostInjured = [...injuryCount.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([teamId, count]) => ({
-      teamId,
-      name: table.refs[teamId]?.shortName ?? teamId,
-      abbr: table.refs[teamId]?.abbr ?? "",
-      logo: table.refs[teamId]?.logo ?? "",
-      value: count,
-    }));
+  const lastTen = [...table.teams]
+    .map((t) => ({
+      teamId: t.team.id,
+      name: t.team.shortName,
+      abbr: t.team.abbr,
+      logo: t.team.logo,
+      wins: Number(t.season.last10?.split("-")[0] ?? 0),
+    }))
+    .sort((a, b) => b.wins - a.wins)
+    .slice(0, 5);
 
   const hotStreaks = [...table.teams]
-    .filter((t) => /^W\d+/.test(t.season.streak))
+    .filter((t) => /^V\d+/.test(t.season.streak))
     .sort((a, b) => Number(b.season.streak.slice(1)) - Number(a.season.streak.slice(1)))
     .slice(0, 5);
   const coldStreaks = [...table.teams]
-    .filter((t) => /^L\d+/.test(t.season.streak))
+    .filter((t) => /^P\d+/.test(t.season.streak))
     .sort((a, b) => Number(b.season.streak.slice(1)) - Number(a.season.streak.slice(1)))
     .slice(0, 5);
 
-  const marketEdges = slateAnalysis.picks.slice(0, 5);
+  const slateLeans = slate.games
+    .map((game) => {
+      const sim = slateAnalysis.simulations[game.id];
+      const proj = slateAnalysis.projections[game.id];
+      if (!sim || !proj) return null;
+      const favorite = sim.homeWinProb >= sim.awayWinProb ? game.home : game.away;
+      return { game, sim, proj, favorite, prob: Math.max(sim.homeWinProb, sim.awayWinProb) };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .sort((a, b) => b.prob - a.prob)
+    .slice(0, 5);
   const bestPI = table.pi[bestTeams[0]?.team.id] ?? 0;
 
   return (
@@ -82,14 +87,19 @@ export default async function InsightsPage() {
           <div className="label">Insights · dati che contano</div>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">I numeri più interessanti della lega</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/50">
-            Leaderboard, squadre fortunate e sfortunate, tendenze, infermeria e scostamenti tra modello e mercato. Tutto
-            calcolato sui dati di oggi.
+            Leaderboard, squadre fortunate e sfortunate, tendenze e probabilità del modello. Tutto calcolato sui dati
+            ufficiali EuroLeague di oggi.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Stat label="Squadre" value={table.teams.length} />
           <Stat label="Partite oggi" value={slate.games.length} />
-          <Stat label="Edge max" value={marketEdges[0] ? `+${(marketEdges[0].ev * 100).toFixed(1)}%` : "—"} tone="lime" />
+          <Stat
+            label="Favorita max"
+            value={slateLeans[0] ? fmtPct(slateLeans[0].prob, 0) : "—"}
+            sub={slateLeans[0]?.favorite.abbr}
+            tone="lime"
+          />
         </div>
       </div>
 
@@ -221,18 +231,18 @@ export default async function InsightsPage() {
           </div>
         </Card>
         <Card>
-          <div className="label">Infermeria più pesante</div>
+          <div className="label">Migliori nelle ultime 10</div>
           <div className="mt-2 space-y-1.5">
-            {mostInjured.length ? (
-              mostInjured.map((t) => (
+            {lastTen.length ? (
+              lastTen.map((t) => (
                 <Link key={t.teamId} href={`/team/${t.teamId}`} className="flex items-center gap-2 text-[0.72rem]">
                   <TeamLogo src={t.logo} alt={t.abbr} size={16} />
                   <span className="flex-1 truncate text-white/65">{t.name}</span>
-                  <span className="mono text-rose">{t.value} out</span>
+                  <span className="mono text-lime">{t.wins}-{Math.max(0, 10 - t.wins)}</span>
                 </Link>
               ))
             ) : (
-              <div className="text-[0.68rem] text-fog">Nessun giocatore out.</div>
+              <div className="text-[0.68rem] text-fog">Dati insufficienti.</div>
             )}
           </div>
         </Card>
@@ -240,37 +250,47 @@ export default async function InsightsPage() {
 
       <section className="mt-8">
         <SectionTitle
-          kicker="Modello vs mercato"
-          title={`Dove il modello si discosta di più (${slate.label.toLowerCase()})`}
-          hint="Le giocate con il valore atteso più alto: qui il prezzo del book è più generoso della probabilità stimata."
+          kicker="Probabilità"
+          title={`Le favorite più nette (${slate.label.toLowerCase()})`}
+          hint="Probabilità dalla simulazione Monte Carlo e quota equa corrispondente. Nessun feed pubblico espone le quote EuroLeague."
           right={
             <Link href="/market" className="btn text-[0.72rem]">
-              Value board →
+              Tutte le probabilità →
             </Link>
           }
         />
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-5">
-          {marketEdges.length ? (
-            marketEdges.map((p) => (
-              <Link key={`${p.gameId}-${p.label}`} href={`/game/${p.gameId}`} className="group">
+          {slateLeans.length ? (
+            slateLeans.map((row) => (
+              <Link key={row.game.id} href={`/game/${row.game.id}`} className="group">
                 <Card className="h-full transition group-hover:border-lime/30">
                   <div className="flex items-center justify-between">
-                    <Chip tone={p.rating === "Forte" ? "lime" : "cyan"}>{p.rating}</Chip>
-                    <span className="mono text-[0.58rem] text-fog">{p.gameLabel}</span>
+                    <Chip tone="lime">favorita</Chip>
+                    <span className="mono text-[0.58rem] text-fog">
+                      {row.game.away.abbr} @ {row.game.home.abbr}
+                    </span>
                   </div>
-                  <div className="mt-2 text-[0.82rem] font-semibold leading-tight text-white">{p.label}</div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <TeamLogo src={row.favorite.logo} alt={row.favorite.abbr} size={20} />
+                    <span className="truncate text-[0.82rem] font-semibold leading-tight text-white">
+                      {row.favorite.shortName}
+                    </span>
+                  </div>
                   <div className="mono mt-1 text-[0.6rem] text-fog">
-                    quota {fmtOdds(p.american)} · prob {fmtPct(p.prob, 0)}
+                    proiezione {row.proj.awayPts.toFixed(0)}-{row.proj.homePts.toFixed(0)} · tot {row.proj.total.toFixed(0)}
                   </div>
                   <div className="mt-2 flex items-baseline justify-between">
-                    <span className="label text-[0.52rem]">EV</span>
-                    <span className="mono text-[0.9rem] font-bold text-lime">+{(p.ev * 100).toFixed(1)}%</span>
+                    <span className="label text-[0.52rem]">prob.</span>
+                    <span className="mono text-[0.9rem] font-bold text-lime">{fmtPct(row.prob, 1)}</span>
+                  </div>
+                  <div className="mono mt-1 text-right text-[0.6rem] text-white/35">
+                    quota equa {(1 / Math.max(0.001, row.prob)).toFixed(2)}
                   </div>
                 </Card>
               </Link>
             ))
           ) : (
-            <div className="col-span-full text-[0.72rem] text-fog">Nessun edge rilevante oggi.</div>
+            <div className="col-span-full text-[0.72rem] text-fog">Nessuna partita disponibile.</div>
           )}
         </div>
       </section>
@@ -310,15 +330,12 @@ export default async function InsightsPage() {
       <div className="mt-6">
         <Callout tone="amber">
           I dati sono aggiornati a pochi minuti fa e cambiano durante la giornata. Le metriche descrittive non sono
-          consigli di scommessa: per quelle serve il modello partita, con quote e valore atteso.
+          consigli di scommessa: per quelle serve il modello partita, con probabilità e quota equa.
         </Callout>
       </div>
       <div className="mt-2 text-[0.6rem] text-white/25">
-        Snapshot: {table.teams.length} squadre · {injuries.length} voci in infermeria · edge medio{" "}
-        {slateAnalysis.picks.length
-          ? fmtSigned((slateAnalysis.picks.reduce((s, p) => s + p.ev, 0) / slateAnalysis.picks.length) * 100, 1)
-          : "—"}
-        %
+        Snapshot: {table.teams.length} squadre · {slate.games.length} partite nello slate · quote book non disponibili nel
+        feed EuroLeague
       </div>
     </main>
   );

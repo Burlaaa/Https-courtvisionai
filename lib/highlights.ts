@@ -1,4 +1,4 @@
-import type { Json } from "./espn";
+import type { Json } from "./euroleague";
 
 export type HighlightKind = "clutch" | "andone" | "dunk" | "block" | "steal" | "three" | "score";
 

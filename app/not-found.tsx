@@ -7,7 +7,7 @@ export default function NotFound() {
         <p className="mono text-xs uppercase tracking-[0.2em] text-lime">404</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">Questa pagina non esiste</h1>
         <p className="mt-3 text-sm leading-relaxed text-white/55">
-          Il giocatore o la partita potrebbero non essere più nel feed ESPN (taglio, trade o dato rimosso). Riparti
+          Il giocatore o la partita potrebbero non essere più nel feed EuroLeague (taglio, trade o dato rimosso). Riparti
           dalla lista aggiornata: i link validi sono sempre quelli dentro l&apos;app.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">

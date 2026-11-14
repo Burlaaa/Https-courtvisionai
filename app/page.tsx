@@ -1,31 +1,35 @@
 import Link from "next/link";
-import { getInjuries, getNews, getSlate } from "@/lib/espn";
+import { getNews, getSlate, getStandings, getTeams } from "@/lib/euroleague";
 import { analyzeSlate } from "@/lib/game";
-import { fmtDateTime, fmtOdds, fmtPct, fmtSigned } from "@/lib/format";
+import { fmtDateTime, fmtPct, fmtSigned } from "@/lib/format";
 import { GameCard } from "@/components/game-card";
-import { PickCard } from "@/components/bet-card";
 import { PlayerPerformanceList } from "@/components/player-props";
-import { Bet365Button } from "@/components/bet365-button";
-import { bet365Url } from "@/lib/bet365";
 import { Callout, Card, Chip, Empty, SectionTitle, Stat, TeamLogo } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   const slate = await getSlate();
   const analysis = await analyzeSlate(slate.games, slate.date, slate.label);
-  const injuries = await getInjuries();
-  const news = await getNews(6);
+  const [news, standings, teams] = await Promise.all([getNews(6), getStandings(), getTeams()]);
+  const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
 
-  const topPicks = analysis.picks
-    .filter((p, i, arr) => arr.findIndex((x) => x.gameId === p.gameId) === i)
-    .slice(0, 4);
+  const leans = slate.games
+    .map((game) => {
+      const sim = analysis.simulations[game.id];
+      const proj = analysis.projections[game.id];
+      if (!sim || !proj) return null;
+      const favorite = sim.homeWinProb >= sim.awayWinProb ? game.home : game.away;
+      const prob = Math.max(sim.homeWinProb, sim.awayWinProb);
+      return { game, sim, proj, favorite, prob, fair: 1 / Math.max(0.001, prob) };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .sort((a, b) => b.prob - a.prob);
 
-  const hero = analysis.picks[0];
-  const strong = analysis.picks.filter((p) => p.ev > 0.03).length;
-  const notableInjuries = injuries
-    .filter((i) => /out|doubtful|questionable|day-to-day/i.test(i.status))
-    .slice(0, 7);
+  const top = leans[0];
+  const table = Object.values(standings)
+    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99))
+    .slice(0, 8);
 
   return (
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-8">
@@ -39,42 +43,39 @@ export default async function HomePage() {
                 <span className="live-dot h-1.5 w-1.5 rounded-full bg-lime" />
                 Motore attivo
               </Chip>
-              <Chip tone="violet">10.000 simulazioni · quote · contratti</Chip>
+              <Chip tone="violet">10.000 simulazioni · quote eque</Chip>
               <Chip tone="neutral">{slate.label}</Chip>
             </div>
             <h1 className="mt-5 max-w-[18ch] text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl">
               Ogni numero, <span className="text-lime">prima</span> della palla a due.
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/55">
-              Analista IA per l&apos;NBA: stile di gioco, efficienza per possesso, heat map dei tiri reali, infortuni,
-              contratti e valore atteso sulle quote. Tutto calcolato dai dati di oggi, non da opinioni.
+              Analista IA per l&apos;EuroLeague: stile di gioco, efficienza per possesso, heat map dei tiri reali,
+              classifiche e probabilità del modello. Tutto calcolato dai dati ufficiali della lega, non da opinioni.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <Stat label="Partite" value={slate.games.length} sub={slate.label.toLowerCase()} />
-              <Stat label="Pick con EV>3%" value={strong} tone="lime" />
+              <Stat label="Squadre" value={teams.length} sub="EuroLeague" />
               <Stat
-                label="Edge medio"
-                value={
-                  analysis.picks.length
-                    ? `${fmtSigned(
-                        (analysis.picks.reduce((s, p) => s + p.ev, 0) / analysis.picks.length) * 100,
-                        1,
-                      )}%`
-                    : "—"
-                }
-                tone="cyan"
+                label="Favorita più netta"
+                value={top ? fmtPct(top.prob, 0) : "—"}
+                sub={top?.favorite.abbr}
+                tone="lime"
               />
-              <Stat label="Infermeria" value={notableInjuries.length} sub="fuori o in dubbio" />
+              <Stat label="Modello" value="20 club" sub="regular season" />
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link href="/analyst" className="btn btn-primary">
                 Parla con l&apos;analista
               </Link>
               <Link href="/market" className="btn">
-                Value board completo
+                Probabilità e quote eque
+              </Link>
+              <Link href="/picks" className="btn">
+                Migliori bet
               </Link>
               <Link href="/builder" className="btn">
-                Crea la tua bet
+                Componi una multipla
               </Link>
               <Link href="/notte" className="btn">
                 Risultati della notte
@@ -86,60 +87,87 @@ export default async function HomePage() {
         <Card className="relative flex flex-col justify-between overflow-hidden p-5">
           <div>
             <div className="flex items-center justify-between">
-              <div className="label">Best bet del giorno</div>
+              <div className="label">Pronostico del modello</div>
               <Chip tone="amber">10k sim</Chip>
             </div>
-            {hero ? (
+            {top ? (
               <>
-                <div className="mt-4 text-2xl font-bold leading-tight text-white">{hero.label}</div>
+                <div className="mt-4 text-2xl font-bold leading-tight text-white">
+                  {top.favorite.shortName} favorita
+                </div>
                 <div className="mono mt-1 text-[0.7rem] text-fog">
-                  {hero.gameLabel} · quota europea {fmtOdds(hero.american)} · {hero.provider}
+                  {top.game.away.abbr} @ {top.game.home.abbr} · palla a due {fmtDateTime(top.game.date)}
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2">
-                  <Stat label="Prob." value={fmtPct(hero.prob, 0)} tone="lime" />
-                  <Stat label="EV" value={`+${(hero.ev * 100).toFixed(1)}%`} tone="lime" />
-                  <Stat label="Stake" value={`${hero.stake}%`} />
+                  <Stat label="Prob." value={fmtPct(top.prob, 1)} tone="lime" />
+                  <Stat label="Quota equa" value={top.fair.toFixed(2)} />
+                  <Stat label="Totale" value={top.proj.total.toFixed(0)} />
                 </div>
-                <p className="mt-3 text-[0.72rem] leading-relaxed text-white/50">{hero.rationale}</p>
-                <Bet365Button
-                  href={bet365Url()}
-                  label={hero.label}
-                  gameLabel={hero.gameLabel}
-                  odds={fmtOdds(hero.american)}
-                  compact
-                />
+                <p className="mt-3 text-[0.72rem] leading-relaxed text-white/50">
+                  Proiezione {top.game.away.abbr} {top.proj.awayPts.toFixed(0)} – {top.proj.homePts.toFixed(0)}{" "}
+                  {top.game.home.abbr}. La quota equa è 1/probabilità: non è un prezzo del book.
+                </p>
+                <Link href={`/game/${top.game.id}`} className="mt-3 inline-block text-[0.7rem] text-lime hover:text-orange-soft">
+                  Apri il dossier →
+                </Link>
               </>
             ) : (
-              <Empty title="Nessun edge rilevante" hint="Il mercato è allineato al modello: oggi non forziamo." />
+              <Empty title="Nessuna partita in programma" hint="Il feed ufficiale si aggiorna ogni minuto." />
             )}
           </div>
           <div className="mt-4 rounded-xl border border-white/6 bg-black/20 px-3 py-2 text-[0.62rem] leading-relaxed text-white/35">
-            Probabilità dalla simulazione Monte Carlo, EV calcolato sul no-vig (margine del book rimosso), stake con
-            Kelly frazionato al 20% e tetto al 3%. Nessuna previsione è garantita.
+            Probabilità dalla simulazione Monte Carlo su dati ufficiali EuroLeague. Nessuna previsione è garantita.
           </div>
         </Card>
       </section>
 
-      {/* value board */}
+      {/* leans */}
       <section className="mt-10">
         <SectionTitle
-          kicker="Value board"
-          title="Le linee dove il modello vede vantaggio"
-          hint="Una selezione per partita, ordinate per valore atteso. Se l'EV è sotto il 2% non c'è edge reale."
+          kicker="Probabilità"
+          title="Le partite con la favorita più netta"
+          hint="Probabilità di vittoria dalla simulazione, con la quota equa corrispondente. Nessun feed pubblico espone le quote EuroLeague: il prezzo va verificato sul book."
           right={
             <Link href="/market" className="btn text-[0.75rem]">
-              Tutte le quote →
+              Tutte le partite →
             </Link>
           }
         />
-        {topPicks.length ? (
+        {leans.length ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {topPicks.map((p) => (
-              <PickCard key={`${p.gameId}-${p.label}`} pick={p} compact />
+            {leans.slice(0, 4).map((row) => (
+              <Link key={row.game.id} href={`/game/${row.game.id}`} className="group block">
+                <Card className="h-full transition-colors group-hover:border-lime/35">
+                  <div className="mono flex items-center justify-between text-[0.62rem] text-fog">
+                    <span>
+                      {row.game.away.abbr} @ {row.game.home.abbr}
+                    </span>
+                    <span>tot {row.proj.total.toFixed(0)}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <TeamLogo src={row.favorite.logo} alt={row.favorite.abbr} size={26} />
+                    <span className="truncate text-[0.86rem] font-semibold text-white">{row.favorite.shortName}</span>
+                  </div>
+                  <div className="mt-3 flex items-end justify-between gap-2">
+                    <div>
+                      <div className="mono text-2xl font-bold text-lime">{fmtPct(row.prob, 1)}</div>
+                      <div className="text-[0.58rem] uppercase tracking-wider text-fog">probabilità</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="mono text-lg font-semibold text-white">{row.fair.toFixed(2)}</div>
+                      <div className="text-[0.58rem] uppercase tracking-wider text-fog">quota equa</div>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/8">
+                    <div className="bg-lime/80" style={{ width: `${row.sim.homeWinProb * 100}%` }} />
+                    <div className="bg-cyan/60" style={{ width: `${row.sim.awayWinProb * 100}%` }} />
+                  </div>
+                </Card>
+              </Link>
             ))}
           </div>
         ) : (
-          <Empty title="Nessuna bet con EV positivo" hint="Quote non disponibili o mercato troppo efficiente." />
+          <Empty title="Nessuna partita in programma" hint="Il feed si aggiorna ogni minuto." />
         )}
       </section>
 
@@ -147,8 +175,8 @@ export default async function HomePage() {
         <section className="mt-10">
           <SectionTitle
             kicker="Prestazioni giocatori"
-            title="Le prop più sicure"
-            hint="Proiezione, probabilità e verdetto condizionato. Sono stime del modello, non quote del book: solo linee tra 75% e 84% su almeno 5 gare. PRA = punti + rimbalzi + assist."
+            title="Le prop più probabili"
+            hint="Proiezione, probabilità e quota equa. Sono stime del modello, non quote del book: solo linee tra 75% e 84% su almeno 5 gare. PRA = punti + rimbalzi + assist."
             right={
               <Link href="/market" className="btn text-[0.75rem]">
                 Tutte le prop →
@@ -164,7 +192,7 @@ export default async function HomePage() {
         <SectionTitle
           kicker={slate.label}
           title="Il tabellone"
-          hint="Probabilità, proiezione del punteggio e linea di mercato per ogni partita. Clicca per il dossier completo."
+          hint="Probabilità, proiezione del punteggio e ritmo atteso per ogni partita. Clicca per il dossier completo."
         />
         {slate.games.length ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -185,36 +213,53 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* injuries + news */}
+      {/* standings + news */}
       <section className="mt-10 grid gap-5 lg:grid-cols-2">
         <div>
-          <SectionTitle kicker="Infermeria" title="Chi manca stasera" hint="Status dal report ESPN, aggiornato in tempo reale." />
+          <SectionTitle
+            kicker="Classifica"
+            title="La vetta della EuroLeague"
+            hint="Vittorie, sconfitte e differenza canestri calcolate dai risultati ufficiali."
+            right={
+              <Link href="/teams" className="btn text-[0.72rem]">
+                Tutte le squadre →
+              </Link>
+            }
+          />
           <Card padded={false} className="overflow-hidden">
-            {notableInjuries.length ? (
+            {table.length ? (
               <ul className="divide-y divide-white/5">
-                {notableInjuries.map((i) => (
-                  <li key={`${i.athleteId}-${i.teamId}`} className="flex items-center gap-3 px-4 py-3">
-                    <TeamLogo src={i.teamLogo} alt={i.teamAbbr} size={24} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[0.82rem] font-medium text-white">{i.name}</div>
-                      <div className="mono text-[0.62rem] text-fog">
-                        {i.teamAbbr} · {i.position ?? "—"} {i.comment ? `· ${i.comment.slice(0, 48)}` : ""}
-                      </div>
-                    </div>
-                    <Chip tone={i.status.toLowerCase().includes("out") ? "rose" : "amber"}>{i.status}</Chip>
-                  </li>
-                ))}
+                {table.map((row) => {
+                  const team = byId[row.teamId];
+                  return (
+                    <li key={row.teamId}>
+                      <Link href={`/team/${row.teamId}`} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-white/[0.03]">
+                        <span className="mono w-5 text-[0.68rem] text-white/30">{row.seed}</span>
+                        <TeamLogo src={team?.logo} alt={team?.abbr ?? row.teamId} size={22} />
+                        <span className="min-w-0 flex-1 truncate text-[0.8rem] font-medium text-white">
+                          {team?.shortName ?? row.teamId}
+                        </span>
+                        <span className="mono text-[0.7rem] text-white/70">
+                          {row.wins}-{row.losses}
+                        </span>
+                        <span className={`mono w-12 text-right text-[0.68rem] ${row.diff >= 0 ? "text-lime" : "text-rose"}`}>
+                          {fmtSigned(row.diff)}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <div className="p-5">
-                <Empty title="Nessun infortunio rilevante" />
+                <Empty title="Classifica non disponibile" />
               </div>
             )}
           </Card>
         </div>
 
         <div>
-          <SectionTitle kicker="Notizie" title="Segnali dal mondo NBA" hint="Headline ESPN: contesto per le scelte di mercato." />
+          <SectionTitle kicker="Notizie" title="Segnali dal mondo EuroLeague" hint="Headline dal feed Eurohoops: contesto, non dati del modello." />
           <div className="space-y-2.5">
             {news.map((n) => (
               <a
@@ -230,7 +275,9 @@ export default async function HomePage() {
                 )}
                 <div className="min-w-0">
                   <div className="line-clamp-2 text-[0.8rem] font-medium leading-snug text-white">{n.headline}</div>
-                  <div className="mt-1 text-[0.62rem] text-fog">{fmtDateTime(n.published)}</div>
+                  <div className="mt-1 text-[0.62rem] text-fog">
+                    {fmtDateTime(n.published)} · {n.byline ?? "Eurohoops"}
+                  </div>
                 </div>
               </a>
             ))}
@@ -242,10 +289,9 @@ export default async function HomePage() {
       <div className="mt-8">
         <Callout tone="amber">
           <strong className="font-semibold">Come leggere i numeri.</strong> Il modello stima possessi, efficienza,
-          forma, riposo, infortuni e notizie, poi simula ogni partita 10.000 volte. L&apos;EV confronta la frequenza
-          simulata con la quota reale al netto del vig. Un EV del 3% non significa “vincerà”: significa che, ripetuto
-          molte volte, quel prezzo è conveniente. Il pulsante Bet365 è un link esterno: le quote mostrate non sono
-          sincronizzate da Bet365.
+          forma, riposo e notizie, poi simula ogni partita 10.000 volte. La quota equa è 1/probabilità: indica quanto
+          dovrebbe pagare un book senza margine. Le quote EuroLeague non sono disponibili nel feed: verifica il prezzo
+          reale sul tuo operatore. Gioco vietato ai minori di 18 anni.
         </Callout>
       </div>
     </main>

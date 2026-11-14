@@ -143,7 +143,7 @@ export function TeamStatsDossier({
       <SectionTitle
         kicker="Dispensa statistica"
         title="Produzione, tiro, controllo e metriche avanzate"
-        hint="Medie a partita dal feed ESPN, percentuali calcolate sui possessi e ranghi di lega. Il campione recente è separato dalla stagione."
+        hint="Medie a partita dal feed EuroLeague, percentuali calcolate sui possessi e ranghi di lega. Il campione recente è separato dalla stagione."
       />
 
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">

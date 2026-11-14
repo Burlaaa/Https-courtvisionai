@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Game } from "@/lib/espn";
+import type { Game } from "@/lib/euroleague";
 import type { Projection, TeamMetrics } from "@/lib/analytics";
 import type { MarketView, Pick } from "@/lib/betting";
 import { fmtDate, fmtOdds, fmtPct, fmtTime } from "@/lib/format";

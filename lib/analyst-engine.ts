@@ -2,7 +2,7 @@ import type { GameAnalysis } from "./game";
 import type { AnalystContext } from "./analyst";
 import type { RecentGame } from "./analytics";
 import { aggregateShots, clamp, ZONE_LABEL } from "./analytics";
-import type { Injury, NewsItem, StatLeader } from "./espn";
+import type { Injury, NewsItem, StatLeader } from "./euroleague";
 import type { LeagueTable, RankScore, TeamRankings } from "./league";
 import type { PlayerGameLine, PlayerProfile, PlayerSeason } from "./player";
 import type { TeamDossier } from "./team";
@@ -296,7 +296,7 @@ function gameOverview(a: GameAnalysis): AnalystAnswer {
           `Punteggio proiettato: ${home.abbr} ${n1(p.homePts)} – ${n1(p.awayPts)} ${away.abbr}; margine ${fmtSigned(p.margin)}; totale ${n1(p.total)} su ${n1(p.pace)} possessi stimati.`,
           `Probabilità vittoria: ${fmtPct(p.homeProb, 0)} ${home.abbr}, ${fmtPct(1 - p.homeProb, 0)} ${away.abbr}${
             typeof p.espnHomeProb === "number"
-              ? `; modello proprietario ${fmtPct(p.modelHomeProb, 0)}, matchup predictor ESPN ${fmtPct(p.espnHomeProb, 0)}`
+              ? `; modello proprietario ${fmtPct(p.modelHomeProb, 0)}, matchup predictor EuroLeague ${fmtPct(p.espnHomeProb, 0)}`
               : ""
           }.`,
           `Mercato: ${market}. ${
@@ -362,7 +362,7 @@ function gameOverview(a: GameAnalysis): AnalystAnswer {
     ),
     dataUsed: [
       "proiezione modello",
-      "quote ESPN",
+      "quote EuroLeague",
       "rating stagionali",
       "injury report",
       a.homeRecent ? "play-by-play recente" : "forma recente",
@@ -387,7 +387,7 @@ function gameInjuries(a: GameAnalysis): AnalystAnswer {
           -(p.injuryHome.adj * 0.62),
           1,
         )} punti per i padroni di casa e ${fmtSigned(-(p.injuryAway.adj * 0.62), 1)} per gli ospiti.`
-      : `Nessun giocatore di ${home.abbr} o ${away.abbr} compare nel report ESPN: la proiezione non applica correzioni per infortuni.`,
+      : `Nessun giocatore di ${home.abbr} o ${away.abbr} compare nel report EuroLeague: la proiezione non applica correzioni per infortuni.`,
     sections: [
       {
         title: `${home.abbr} — disponibilità`,
@@ -418,7 +418,7 @@ function gameInjuries(a: GameAnalysis): AnalystAnswer {
       `Mostrami la heat map di ${home.abbr}`,
     ],
     confidence: confidence(84, total ? 2 : 0),
-    dataUsed: ["injury report ESPN", "produzione recente", "proiezione modello"],
+    dataUsed: ["injury report EuroLeague", "produzione recente", "proiezione modello"],
     caveat: "Gli status possono cambiare fino alla palla a due; verifica sempre il report aggiornato.",
   };
 }
@@ -464,7 +464,7 @@ function gameContracts(a: GameAnalysis): AnalystAnswer {
         title: "Come leggerlo",
         bullets: [
           "Il monte contratti è la somma dei salari del roster corrente, non il cap hit: bonus, buyout e dead money non sono inclusi.",
-          "I dati arrivano dal roster ESPN della stagione corrente e possono non coprire contratti two-way o giocatori firmati dopo l'aggiornamento.",
+          "I dati arrivano dal roster EuroLeague della stagione corrente e possono non coprire contratti two-way o giocatori firmati dopo l'aggiornamento.",
           `La partita è ${away.abbr} @ ${home.abbr}: per il dettaglio societario apri la scheda squadra.`,
         ],
       },
@@ -475,7 +475,7 @@ function gameContracts(a: GameAnalysis): AnalystAnswer {
       `Quali contratti scadono a fine stagione?`,
     ],
     confidence: confidence(82, sorted.length ? 0 : -20),
-    dataUsed: ["roster ESPN", "salari stagione corrente", "opzioni contrattuali"],
+    dataUsed: ["roster EuroLeague", "salari stagione corrente", "opzioni contrattuali"],
     caveat: "Salari da roster pubblico: non sostituiscono i dati ufficiali di cap o luxury tax.",
   };
 }
@@ -506,7 +506,7 @@ function gameHeat(a: GameAnalysis): AnalystAnswer {
       {
         title: "Metodo e limite",
         bullets: [
-          "Le zone sono ricostruite dalle coordinate reali dei tiri nel play-by-play e calibrate sulla geometria del campo NBA.",
+          "Le zone sono ricostruite dalle coordinate reali dei tiri nel play-by-play e calibrate sulla geometria del campo EuroLeague.",
           "Il campione è l'ultima partita di ciascuna squadra: utile per il piano partita, non per stimare il rendimento stagionale.",
           "La heat map completa, con tutti i tiri, è nella scheda partita.",
         ],
@@ -518,7 +518,7 @@ function gameHeat(a: GameAnalysis): AnalystAnswer {
       `Qual è la migliore bet di ${away.abbr} @ ${home.abbr}?`,
     ],
     confidence: confidence(74, a.homeRecent?.pbp?.shots.length && a.awayRecent?.pbp?.shots.length ? 2 : -8),
-    dataUsed: ["play-by-play ESPN", "coordinate tiri", "zone di tiro"],
+    dataUsed: ["play-by-play EuroLeague", "coordinate tiri", "zone di tiro"],
     caveat: "Campione di una sola partita per squadra: le percentuali per zona sono rumorose.",
   };
 }
@@ -638,7 +638,7 @@ function gameMarket(a: GameAnalysis): AnalystAnswer {
       "Qual è la migliore bet della giornata?",
     ],
     confidence: confidence(a.primary?.hasPrices ? 80 : 58, picks.length ? 2 : 0),
-    dataUsed: ["quote ESPN", "no-vig", "proiezione modello", "stake Kelly"],
+    dataUsed: ["quote EuroLeague", "no-vig", "proiezione modello", "stake Kelly"],
     caveat: "Nessun pick è una garanzia. Il gioco è riservato ai maggiori di 18 anni e può causare dipendenza.",
   };
 }
@@ -738,7 +738,7 @@ function teamStatAnswer(t: TeamDossier, metric: StatMetric): AnalystAnswer {
       `Mostrami il roster di ${t.ref.shortName}`,
     ],
     confidence: confidence(84, rows.length >= 5 ? 0 : -8),
-    dataUsed: ["roster ESPN", "statistiche stagionali"],
+    dataUsed: ["roster EuroLeague", "statistiche stagionali"],
     caveat: "Il campione è il roster corrente: giocatori ceduti o fuori roster non sono inclusi.",
   };
 }
@@ -771,7 +771,7 @@ function teamOverview(t: TeamDossier): AnalystAnswer {
       ],
       followUps: [`Mostrami il roster di ${t.ref.shortName}`, `Come sta ${t.ref.shortName}?`],
       confidence: 55,
-      dataUsed: ["risultati recenti", "roster ESPN"],
+      dataUsed: ["risultati recenti", "roster EuroLeague"],
       caveat: "Metriche stagionali non disponibili nel feed per questa squadra.",
     };
   }
@@ -828,7 +828,7 @@ function teamOverview(t: TeamDossier): AnalystAnswer {
       `Come sta la difesa di ${t.ref.shortName}?`,
     ],
     confidence: confidence(86, t.rankings ? 2 : -6),
-    dataUsed: ["standings ESPN", "team stats", "Performance Index", "risultati recenti"],
+    dataUsed: ["standings EuroLeague", "team stats", "Performance Index", "risultati recenti"],
     caveat: "Il PI è un indice composito: non è un verdetto definitivo sulla forza della squadra.",
   };
 }
@@ -870,7 +870,7 @@ function teamContracts(t: TeamDossier): AnalystAnswer {
       `Mostrami il roster di ${t.ref.shortName}`,
     ],
     confidence: confidence(82, roster.length ? 0 : -20),
-    dataUsed: ["roster ESPN", "salari stagione corrente"],
+    dataUsed: ["roster EuroLeague", "salari stagione corrente"],
     caveat: "Salari da roster pubblico: non sostituiscono i dati ufficiali di cap o luxury tax.",
   };
 }
@@ -911,7 +911,7 @@ function teamRoster(t: TeamDossier): AnalystAnswer {
       `Confronta ${t.ref.shortName} con un'altra squadra`,
     ],
     confidence: confidence(84, roster.length ? 0 : -20),
-    dataUsed: ["roster ESPN", "statistiche giocatori", "Performance Index"],
+    dataUsed: ["roster EuroLeague", "statistiche giocatori", "Performance Index"],
     caveat: "Il PI non misura il ruolo difensivo o il valore nei playoff.",
   };
 }
@@ -931,7 +931,7 @@ function teamHeat(t: TeamDossier): AnalystAnswer {
       ],
       followUps: [`Mostrami il roster di ${t.ref.shortName}`, `Come sta ${t.ref.shortName}?`],
       confidence: 45,
-      dataUsed: ["play-by-play ESPN"],
+      dataUsed: ["play-by-play EuroLeague"],
       caveat: "Campione insufficiente.",
     };
   }
@@ -958,7 +958,7 @@ function teamHeat(t: TeamDossier): AnalystAnswer {
       {
         title: "Metodo",
         bullets: [
-          "Le coordinate dei tiri sono ricostruite dal play-by-play ESPN e classificate sulla geometria del campo NBA.",
+          "Le coordinate dei tiri sono ricostruite dal play-by-play EuroLeague e classificate sulla geometria del campo EuroLeague.",
           "Il campione è di poche partite: le percentuali per zona sono più rumorose del dato stagionale.",
         ],
       },
@@ -969,7 +969,7 @@ function teamHeat(t: TeamDossier): AnalystAnswer {
       `Come sta ${t.ref.shortName} in attacco?`,
     ],
     confidence: confidence(72, agg.attempts > 120 ? 4 : -4),
-    dataUsed: ["play-by-play ESPN", "coordinate tiri", "zone di tiro"],
+    dataUsed: ["play-by-play EuroLeague", "coordinate tiri", "zone di tiro"],
     caveat: "Campione recente, non stagionale.",
   };
 }
@@ -980,7 +980,7 @@ function teamInjuries(t: TeamDossier): AnalystAnswer {
     headline: t.injuries.length ? `${t.injuries.length} giocatori nel report` : "Nessun infortunio rilevante",
     direct: t.injuries.length
       ? `${t.ref.name}: ${t.injuries.slice(0, 6).map(injuryText).join("; ")}.`
-      : `${t.ref.name} non ha giocatori out, doubtful o questionable nel report ESPN.`,
+      : `${t.ref.name} non ha giocatori out, doubtful o questionable nel report EuroLeague.`,
     sections: [
       {
         title: "Report",
@@ -1000,7 +1000,7 @@ function teamInjuries(t: TeamDossier): AnalystAnswer {
       `Come sta ${t.ref.shortName}?`,
     ],
     confidence: confidence(86, t.injuries.length ? 2 : 0),
-    dataUsed: ["injury report ESPN"],
+    dataUsed: ["injury report EuroLeague"],
     caveat: "Status soggetti a aggiornamenti dell'ultimo minuto.",
   };
 }
@@ -1039,7 +1039,7 @@ function teamForm(t: TeamDossier): AnalystAnswer {
       `Qual è la prossima partita di ${t.ref.shortName}?`,
     ],
     confidence: confidence(84, t.results.length ? 0 : -15),
-    dataUsed: ["risultati recenti", "calendario ESPN"],
+    dataUsed: ["risultati recenti", "calendario EuroLeague"],
     caveat: "Cinque partite sono un campione piccolo.",
   };
 }
@@ -1074,7 +1074,7 @@ function playerOverview(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       ],
       followUps: [`Mostrami il roster di ${p.teamAbbr ?? "questa squadra"}`, `Come sta giocando ${p.name}?`],
       confidence: 50,
-      dataUsed: ["profilo ESPN"],
+      dataUsed: ["profilo EuroLeague"],
       caveat: "Statistiche stagionali non disponibili.",
     };
   }
@@ -1127,7 +1127,7 @@ function playerOverview(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
             : "Contratto non disponibile nel feed.",
           (ctx.injuries ?? []).find((i) => i.athleteId === p.id)
             ? `Infermeria: ${(ctx.injuries ?? []).find((i) => i.athleteId === p.id)?.status}.`
-            : "Non compare nel report infortuni ESPN.",
+            : "Non compare nel report infortuni EuroLeague.",
         ],
       },
     ],
@@ -1137,7 +1137,7 @@ function playerOverview(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       `Come sta giocando ${p.name} nelle ultime partite?`,
     ],
     confidence: confidence(s.gp >= 20 ? 90 : s.gp >= 10 ? 84 : 72, log.length >= 5 ? 2 : -6),
-    dataUsed: ["profilo ESPN", "statistiche stagionali", "game log", "Performance Index"],
+    dataUsed: ["profilo EuroLeague", "statistiche stagionali", "game log", "Performance Index"],
     caveat: "Le medie recenti su cinque partite sono sensibili a una singola prestazione.",
   };
 }
@@ -1148,7 +1148,7 @@ function playerContract(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
     return {
       intent: "player",
       headline: `${p.name}: contratto non disponibile`,
-      direct: `Il feed ESPN non espone il contratto di ${p.name}.`,
+      direct: `Il feed EuroLeague non espone il contratto di ${p.name}.`,
       sections: [
         {
           title: "Cosa manca",
@@ -1157,7 +1157,7 @@ function playerContract(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       ],
       followUps: [`Mostrami il roster di ${p.teamAbbr ?? "questa squadra"}`, `Come sta giocando ${p.name}?`],
       confidence: 42,
-      dataUsed: ["roster ESPN"],
+      dataUsed: ["roster EuroLeague"],
       caveat: "Dato non presente nel feed.",
     };
   }
@@ -1191,7 +1191,7 @@ function playerContract(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       `Mostrami il roster di ${p.teamAbbr ?? "questa squadra"}`,
     ],
     confidence: confidence(84, c.years.length ? 0 : -20),
-    dataUsed: ["contratto ESPN", "roster"],
+    dataUsed: ["contratto EuroLeague", "roster"],
     caveat: "Salari da roster pubblico: non sostituiscono i dati ufficiali di cap.",
   };
 }
@@ -1212,7 +1212,7 @@ function playerHeat(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       ],
       followUps: [`Come sta giocando ${p.name}?`, `Mostrami il roster di ${p.teamAbbr ?? "questa squadra"}`],
       confidence: 45,
-      dataUsed: ["play-by-play ESPN"],
+      dataUsed: ["play-by-play EuroLeague"],
       caveat: "Campione insufficiente.",
     };
   }
@@ -1239,7 +1239,7 @@ function playerHeat(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       {
         title: "Metodo",
         bullets: [
-          "Coordinate reali dei tiri ricostruite dal play-by-play ESPN.",
+          "Coordinate reali dei tiri ricostruite dal play-by-play EuroLeague.",
           `Campione: ${agg.attempts} tiri, ${agg.games} partite. Le percentuali per zona sono rumorose.`,
         ],
       },
@@ -1250,7 +1250,7 @@ function playerHeat(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
       `Contratto di ${p.name}`,
     ],
     confidence: confidence(70, agg.attempts > 80 ? 5 : -4),
-    dataUsed: ["play-by-play ESPN", "coordinate tiri", "zone di tiro"],
+    dataUsed: ["play-by-play EuroLeague", "coordinate tiri", "zone di tiro"],
     caveat: "Campione recente, non stagionale.",
   };
 }
@@ -1262,7 +1262,7 @@ function playerInjury(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
     headline: injury ? `${p.name}: ${injury.status}` : `${p.name}: nessun infortunio segnalato`,
     direct: injury
       ? `${p.name} è segnalato come ${injury.status}${injury.comment ? `: ${injury.comment}` : ""}.`
-      : `${p.name} non compare nel report infortuni ESPN.`,
+      : `${p.name} non compare nel report infortuni EuroLeague.`,
     sections: [
       {
         title: "Stato",
@@ -1280,7 +1280,7 @@ function playerInjury(p: PlayerProfile, ctx: AnalystContext): AnalystAnswer {
     ],
     followUps: [`Come sta giocando ${p.name}?`, `Mostrami la heat map di ${p.name}`, `Contratto di ${p.name}`],
     confidence: confidence(86, injury ? 2 : 0),
-    dataUsed: ["injury report ESPN"],
+    dataUsed: ["injury report EuroLeague"],
     caveat: "Status soggetto a aggiornamenti dell'ultimo minuto.",
   };
 }
@@ -1364,7 +1364,7 @@ function playerStatAnswer(
         title: "Come leggerlo",
         bullets: [
           "La media stagionale è il dato principale; le ultime cinque partite servono a vedere il trend, non a sostituire il campione stagionale.",
-          "Il feed ESPN considera la stagione regolare corrente e filtra i giocatori qualificati per minuti e partite.",
+          "Il feed EuroLeague considera la stagione regolare corrente e filtra i giocatori qualificati per minuti e partite.",
         ],
       },
     ],
@@ -1374,7 +1374,7 @@ function playerStatAnswer(
       `Mostrami il game log di ${p.name}`,
     ],
     confidence: confidence(p.season && p.season.gp >= 10 ? 90 : 72, recent !== null ? 2 : -5),
-    dataUsed: ["profilo ESPN", "statistiche stagionali", "game log"],
+    dataUsed: ["profilo EuroLeague", "statistiche stagionali", "game log"],
     caveat: "Le medie recenti su cinque partite sono sensibili a una singola prestazione.",
   };
 }
@@ -1423,7 +1423,7 @@ function playerLeaderAnswer(p: PlayerProfile, leaders: StatLeader[], metric: Sta
       {
         title: "Come leggerlo",
         bullets: [
-          "La classifica ESPN è per media per partita e include solo i giocatori qualificati: non è il totale stagionale.",
+          "La classifica EuroLeague è per media per partita e include solo i giocatori qualificati: non è il totale stagionale.",
           "Una differenza di pochi decimi può cambiare la posizione con una sola partita.",
         ],
       },
@@ -1434,7 +1434,7 @@ function playerLeaderAnswer(p: PlayerProfile, leaders: StatLeader[], metric: Sta
       `Mostrami le ultime partite di ${p.name}`,
     ],
     confidence: confidence(rank > 0 ? 93 : 78, p.season?.gp && p.season.gp >= 10 ? 0 : -8),
-    dataUsed: ["stat leaders ESPN", "profilo ESPN", "qualificazione minuti"],
+    dataUsed: ["stat leaders EuroLeague", "profilo EuroLeague", "qualificazione minuti"],
     caveat: "La classifica è una fotografia del feed al momento della richiesta: può cambiare dopo ogni partita.",
   };
 }
@@ -1509,7 +1509,7 @@ function playerCompareAnswer(a: PlayerProfile, b: PlayerProfile, metric: StatMet
       `Come sta giocando ${betterPi.name}?`,
     ],
     confidence: confidence(a.season && b.season ? 87 : 65, a.season?.gp && b.season?.gp ? 2 : -8),
-    dataUsed: ["profilo ESPN", "statistiche stagionali", "game log"],
+    dataUsed: ["profilo EuroLeague", "statistiche stagionali", "game log"],
     caveat: "Confronto su medie stagionali: non è una previsione di chi vincerà il prossimo confronto.",
   };
 }
@@ -1549,8 +1549,8 @@ function newsAnswer(_q: string, ctx: AnalystContext): AnalystAnswer {
   if (!first) {
     return {
       intent: "news",
-      headline: target ? `Nessuna notizia recente su ${target}` : "Nessuna notizia NBA nel feed",
-      direct: "Il feed notizie ESPN non ha restituito articoli in questo momento. Posso rispondere con i dati del sito; per una ricerca in rete serve la configurazione di Perplexity.",
+      headline: target ? `Nessuna notizia recente su ${target}` : "Nessuna notizia EuroLeague nel feed",
+      direct: "Il feed notizie EuroLeague non ha restituito articoli in questo momento. Posso rispondere con i dati del sito; per una ricerca in rete serve la configurazione di Perplexity.",
       sections: [
         {
           title: "Cosa manca",
@@ -1562,18 +1562,18 @@ function newsAnswer(_q: string, ctx: AnalystContext): AnalystAnswer {
       ],
       followUps: ["Chi è fuori per infortunio stasera?", "Qual è la migliore bet di oggi?"],
       confidence: 35,
-      dataUsed: ["feed notizie ESPN"],
+      dataUsed: ["feed notizie EuroLeague"],
       caveat: "Nessuna fonte esterna consultata in questa risposta.",
     };
   }
 
-  const label = filtered.length && target ? `Notizie su ${target}` : target ? `Nessuna notizia recente su ${target}` : "Ultime notizie NBA";
+  const label = filtered.length && target ? `Notizie su ${target}` : target ? `Nessuna notizia recente su ${target}` : "Ultime notizie EuroLeague";
   return {
     intent: "news",
     headline: label,
     direct: filtered.length
       ? `${first.headline}${first.description ? ` — ${first.description}` : ""}`
-      : `Il feed ESPN non contiene una notizia recente che citi ${target}. Le ultime notizie NBA sono: ${first.headline}.`,
+      : `Il feed EuroLeague non contiene una notizia recente che citi ${target}. Le ultime notizie EuroLeague sono: ${first.headline}.`,
     sections: [
       {
         title: "Titolari dal feed",
@@ -1590,8 +1590,8 @@ function newsAnswer(_q: string, ctx: AnalystContext): AnalystAnswer {
           filtered.length
             ? `Ho filtrato il feed per ${target}; le notizie mostrate citano direttamente il soggetto.`
             : target
-              ? `Il feed non contiene una notizia recente che citi ${target}: mostro le ultime notizie NBA, non un fatto sul giocatore.`
-              : "Il feed ESPN è la fonte di queste notizie; non sono state aggiunte fonti esterne.",
+              ? `Il feed non contiene una notizia recente che citi ${target}: mostro le ultime notizie EuroLeague, non un fatto sul giocatore.`
+              : "Il feed EuroLeague è la fonte di queste notizie; non sono state aggiunte fonti esterne.",
           "Le notizie possono cambiare durante la giornata: la data accanto al titolo è quella di pubblicazione.",
         ],
       },
@@ -1600,9 +1600,9 @@ function newsAnswer(_q: string, ctx: AnalystContext): AnalystAnswer {
       ? [`Come sta giocando ${target}?`, `Cosa dicono le fonti su ${target}?`, "Ci sono infortuni stasera?"]
       : ["Chi è fuori per infortunio stasera?", "Qual è la migliore bet di oggi?"],
     confidence: filtered.length ? 82 : 55,
-    dataUsed: ["feed notizie ESPN"],
+    dataUsed: ["feed notizie EuroLeague"],
     sources,
-    caveat: "Titoli e descrizioni sono del feed ESPN. Per una verifica fuori dal feed serve la ricerca web.",
+    caveat: "Titoli e descrizioni sono del feed EuroLeague. Per una verifica fuori dal feed serve la ricerca web.",
   };
 }
 
@@ -1621,7 +1621,7 @@ function unsupportedLeaderAnswer(metric: StatMetric): AnalystAnswer {
   return {
     intent: "leaders",
     headline: `Classifica ${spec.short} non disponibile nel feed`,
-    direct: `Il feed stat leaders ESPN non espone una classifica filtrata per ${spec.label}. Posso però calcolare il dato stagionale di un giocatore specifico oppure usare le classifiche disponibili per punti, assist, rimbalzi, rubate e stoppate.`,
+    direct: `Il feed stat leaders EuroLeague non espone una classifica filtrata per ${spec.label}. Posso però calcolare il dato stagionale di un giocatore specifico oppure usare le classifiche disponibili per punti, assist, rimbalzi, rubate e stoppate.`,
     sections: [
       {
         title: "Metriche disponibili",
@@ -1641,7 +1641,7 @@ function unsupportedLeaderAnswer(metric: StatMetric): AnalystAnswer {
       "Cerca la classifica aggiornata sul web",
     ],
     confidence: 62,
-    dataUsed: ["stat leaders ESPN"],
+    dataUsed: ["stat leaders EuroLeague"],
     caveat: "Non invento una classifica che il feed non fornisce.",
   };
 }
@@ -1709,7 +1709,7 @@ function leadersAnswer(leaders: StatLeader[], metric?: string, position = 1): An
       "Chi ha la miglior difesa della lega?",
     ],
     confidence: confidence(90, leaders.length >= 10 ? 2 : -6),
-    dataUsed: ["stat leaders ESPN", "qualificazione minuti"],
+    dataUsed: ["stat leaders EuroLeague", "qualificazione minuti"],
     caveat: "Classifica per media, non per totale: il numero di partite giocate conta.",
   };
 }
@@ -1785,7 +1785,7 @@ function leagueAnswer(q: string, table: LeagueTable): AnalystAnswer {
       {
         title: "Metodo",
         bullets: [
-          "Le metriche sono calcolate dalle statistiche ESPN della stagione corrente.",
+          "Le metriche sono calcolate dalle statistiche EuroLeague della stagione corrente.",
           metric === "def"
             ? "Per la difesa, un DRtg più basso è meglio: la classifica è ordinata in modo crescente."
             : "La classifica è ordinata dal valore più alto al più basso.",
@@ -1801,7 +1801,7 @@ function leagueAnswer(q: string, table: LeagueTable): AnalystAnswer {
       "Qual è la classifica per Performance Index?",
     ],
     confidence: confidence(88, rows.length >= 20 ? 2 : -8),
-    dataUsed: ["standings ESPN", "team stats", "Performance Index"],
+    dataUsed: ["standings EuroLeague", "team stats", "Performance Index"],
     caveat: "Le classifiche di stagione non tengono conto degli infortuni correnti.",
   };
 }
@@ -1887,7 +1887,7 @@ function compareAnswer(a: TeamDossier, b: TeamDossier): AnalystAnswer {
       `Mostrami il roster di ${a.ref.shortName}`,
     ],
     confidence: confidence(86, a.rankings && b.rankings ? 2 : -6),
-    dataUsed: ["standings ESPN", "team stats", "Performance Index", "risultati recenti"],
+    dataUsed: ["standings EuroLeague", "team stats", "Performance Index", "risultati recenti"],
     caveat: "Confronto su metriche stagionali, non su un matchup specifico.",
   };
 }
@@ -1916,7 +1916,7 @@ function slateAnswer(q: string, ctx: AnalystContext): AnalystAnswer {
       : `Ho analizzato ${games.length} partite: nessuna linea supera il filtro di +2% EV. Il mercato è allineato al modello.`,
     sections: [
       {
-        title: "Value board",
+        title: "Probabilità",
         bullets: picks.length
           ? picks.slice(0, 5).map((p) => `${p.gameLabel} · ${pickText(p)}.`)
           : ["Nessuna giocata sopra soglia.", "Meglio aspettare un movimento di linea che forzare una puntata."],
@@ -1964,7 +1964,7 @@ function slateAnswer(q: string, ctx: AnalystContext): AnalystAnswer {
       "Mostrami la miglior difesa della lega",
     ],
     confidence: confidence(picks.length ? 82 : 64, games.length >= 4 ? 2 : -4),
-    dataUsed: ["slate ESPN", "quote", "proiezioni", "injury report"],
+    dataUsed: ["slate EuroLeague", "quote", "proiezioni", "injury report"],
     caveat: "EV positivo non significa vittoria certa. Gioca in modo responsabile, 18+.",
   };
 }
@@ -2028,7 +2028,7 @@ export function composePlainText(a: AnalystAnswer): string {
 
 export function buildRefineSystemPrompt(webUsed = false, statmuseUsed = false): string {
   return [
-    "Sei CourtVision AI, analista NBA senior. Rispondi in italiano alla domanda dell'utente usando i fatti forniti.",
+    "Sei CourtVision AI, analista EuroLeague senior. Rispondi in italiano alla domanda dell'utente usando i fatti forniti.",
     "Regole assolute:",
     "1. I FATTI VERIFICATI del motore locale sono vincolanti: non cambiare numeri, giocatori, quote o date.",
     "2. Se la domanda è una verifica (per esempio “X guida la lega in APG?”), inizia con Sì o No e poi porta il dato che lo dimostra.",
@@ -2048,7 +2048,7 @@ export function buildRefineSystemPrompt(webUsed = false, statmuseUsed = false): 
     statmuseUsed
       ? "9b. Le EVIDENZE STATMUSE sono una verifica esterna: non sostituiscono i fatti locali e non vanno sommate a essi. Se divergono, dillo in una frase e mantieni il dato locale."
       : "9b. Non citare StatMuse in questa risposta: non è disponibile un contributo esterno verificato.",
-    "9c. Distingui sempre dato locale, verifica esterna e opinione. Non attribuire a ESPN un numero che arriva da un'altra fonte.",
+    "9c. Distingui sempre dato locale, verifica esterna e opinione. Non attribuire a EuroLeague un numero che arriva da un'altra fonte.",
     "10. Quando la domanda chiede cosa scommettere, dai prima una raccomandazione chiara e poi una sezione 'Perché' con 2-3 bullet: probabilità contro implicita, EV e il fattore chiave (linea, ritmo, difesa o infortuni). Se non c'è valore, raccomanda di non giocare e spiega perché.",
     "11. Rispondi SOLO con JSON valido, senza markdown e senza testo fuori dal JSON.",
     'Schema: {"headline":"max 110 caratteri","direct":"max 420 caratteri","sections":[{"title":"max 40 caratteri","bullets":["max 260 caratteri"]}],"followUps":["max 3 domande"],"confidence":0-100,"caveat":"max 220 caratteri"}',

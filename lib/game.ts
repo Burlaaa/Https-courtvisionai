@@ -14,7 +14,7 @@ import {
   type RosterPlayer,
   type TeamRef,
   type TeamSeason,
-} from "./espn";
+} from "./euroleague";
 import {
   buildMetrics,
   getRecentGame,
@@ -221,7 +221,7 @@ function readLastFive(summary: Json | null, teamId: string) {
   return games.map((g) => (g?.gameResult === "W" ? "V" : g?.gameResult === "L" ? "P" : "—"));
 }
 
-export async function getGameAnalysis(eventId: string): Promise<GameAnalysis | null> {
+async function getGameAnalysisUncached(eventId: string): Promise<GameAnalysis | null> {
   const summary = await getGameSummary(eventId);
   if (!summary) return null;
   const game = gameFromSummary(summary, eventId);
@@ -364,7 +364,7 @@ export async function getGameAnalysis(eventId: string): Promise<GameAnalysis | n
     simulation,
     sourceNote:
       home.source === "stats" && away.source === "stats"
-        ? "Rating calcolati da statistiche di squadra ESPN della stagione in corso"
+        ? "Rating calcolati da statistiche di squadra EuroLeague della stagione in corso"
         : "Rating stimati da punti fatti/subiti: statistiche avanzate non disponibili",
   };
 }
@@ -383,11 +383,23 @@ export interface SlateAnalysis {
   simulations: Record<string, GameSimulation>;
 }
 
+/**
+ * A full slate analysis runs 10.000 simulations per game plus the props board.
+ * Several routes (home, market, picks) need the same result within the same
+ * minute, so keep the computed object warm instead of rebuilding it per request.
+ */
+const SLATE_TTL = 60_000;
+const slateCache = new Map<string, { at: number; data: SlateAnalysis }>();
+
 export async function analyzeSlate(
   games: Game[],
   date: string,
   label: string,
 ): Promise<SlateAnalysis> {
+  const cacheKey = `${date}:${games.map((g) => g.id).join(",")}`;
+  const cached = slateCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < SLATE_TTL) return cached.data;
+
   const [metrics, injuries, standings, news, forms] = await Promise.all([
     getMetricsMap(games),
     getInjuries(),
@@ -456,7 +468,7 @@ export async function analyzeSlate(
     limit: 6,
   });
 
-  return {
+  const result: SlateAnalysis = {
     games,
     date,
     label,
@@ -467,6 +479,9 @@ export async function analyzeSlate(
     playerProps,
     simulations,
   };
+  if (slateCache.size > 4) slateCache.clear();
+  slateCache.set(cacheKey, { at: Date.now(), data: result });
+  return result;
 }
 
 export function explainProjection(a: GameAnalysis): string[] {
@@ -482,7 +497,7 @@ export function explainProjection(a: GameAnalysis): string[] {
     `Proiezione: ${game.home.abbr} ${p.homePts.toFixed(1)} - ${p.awayPts.toFixed(1)} ${game.away.abbr} (margine ${p.margin > 0 ? "+" : ""}${p.margin.toFixed(1)}, totale ${p.total.toFixed(1)}).`,
   );
   out.push(
-    `Probabilità vittoria interna: ${fmtPct(p.homeProb)} (modello ${fmtPct(p.modelHomeProb)}${typeof p.espnHomeProb === "number" ? `, matchup predictor ESPN ${fmtPct(p.espnHomeProb)}` : ""}).`,
+    `Probabilità vittoria interna: ${fmtPct(p.homeProb)} (modello ${fmtPct(p.modelHomeProb)}${typeof p.espnHomeProb === "number" ? `, matchup predictor EuroLeague ${fmtPct(p.espnHomeProb)}` : ""}).`,
   );
   if (p.calibrated) {
     out.push(
@@ -490,4 +505,19 @@ export function explainProjection(a: GameAnalysis): string[] {
     );
   }
   return out;
+}
+
+/**
+ * The dossier is requested twice per page view (metadata + page) and again on
+ * reloads. Cache the computed analysis briefly so the second call is free.
+ */
+const gameAnalysisCache = new Map<string, { at: number; data: GameAnalysis | null }>();
+
+export async function getGameAnalysis(eventId: string): Promise<GameAnalysis | null> {
+  const hit = gameAnalysisCache.get(eventId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.data;
+  const data = await getGameAnalysisUncached(eventId);
+  if (gameAnalysisCache.size > 20) gameAnalysisCache.clear();
+  gameAnalysisCache.set(eventId, { at: Date.now(), data });
+  return data;
 }

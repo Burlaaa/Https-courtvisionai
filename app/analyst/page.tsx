@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { getSlate } from "@/lib/espn";
+import { getSlate } from "@/lib/euroleague";
 import { analyzeSlate } from "@/lib/game";
 import { AnalystChat } from "@/components/analyst-chat";
 import { Card, Chip, Stat } from "@/components/ui";
-import { fmtPct, fmtSigned } from "@/lib/format";
+import { fmtPct } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -20,27 +20,34 @@ export default async function AnalystPage({ searchParams }: Search) {
   const suggestions = selected
     ? [
         `Analizza ${selected.away.abbr} @ ${selected.home.abbr} con proiezione e chiavi tattiche`,
-        "Qual è la migliore bet di questa partita e perché?",
-        "Chi manca e quanto pesa sul margine?",
+        "Qual è il pronostico del modello per questa partita?",
+        "Quanto pesano forma e riposo sul margine?",
         "Confronta lo stile delle due squadre",
         "Mostrami la heat map dei tiri",
       ]
     : [
-        "Qual è la miglior bet della giornata?",
-        "Cosa consigli di scommettere oggi e perché?",
-        "Confronta Brooklyn Nets e Boston Celtics",
-        "Come sta giocando Michael Porter Jr.?",
+        "Chi è la favorita di oggi e con quale probabilità?",
+        "Confronta Real Madrid e Olympiacos",
         "Chi ha la miglior difesa della lega?",
-        "Heat map dei tiri dei Lakers",
-        "Contratto di Julius Randle",
-        "I migliori giocatori della lega",
-        "Trae Young guida la lega in APG?",
-        "Chi ha più assist nella lega?",
+        "Heat map dei tiri del Fenerbahce",
+        "Chi guida la lega in assist?",
         "Classifica per Performance Index",
         "Chi ha la miglior fortuna di lega?",
+        "Qual è il ritmo di gioco del Barcellona?",
+        "I migliori rimbalzisti della lega",
+        "Come sta andando il Panathinaikos?",
       ];
 
-  const bestPicks = analysis.picks.slice(0, 3);
+  const leans = slate.games
+    .map((g) => {
+      const sim = analysis.simulations[g.id];
+      if (!sim) return null;
+      const favorite = sim.homeWinProb >= sim.awayWinProb ? g.home : g.away;
+      return { game: g, sim, favorite, prob: Math.max(sim.homeWinProb, sim.awayWinProb) };
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .sort((a, b) => b.prob - a.prob)
+    .slice(0, 3);
 
   return (
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-8">
@@ -56,7 +63,7 @@ export default async function AnalystPage({ searchParams }: Search) {
           </p>
         </div>
         <div className="flex gap-2">
-          <Chip tone="lime">dati live ESPN</Chip>
+          <Chip tone="lime">dati live EuroLeague</Chip>
           <Chip tone="neutral">quote europee</Chip>
           <Chip tone="neutral">{slate.label}</Chip>
         </div>
@@ -70,23 +77,9 @@ export default async function AnalystPage({ searchParams }: Search) {
             <div className="label">Stato del feed</div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <Stat label="Partite" value={slate.games.length} sub={slate.label.toLowerCase()} />
-              <Stat label="Pick attive" value={analysis.picks.length} tone="lime" />
-              <Stat
-                label="Miglior EV"
-                value={analysis.picks[0] ? `+${(analysis.picks[0].ev * 100).toFixed(1)}%` : "—"}
-                tone="cyan"
-              />
-              <Stat
-                label="Edge medio"
-                value={
-                  analysis.picks.length
-                    ? `${fmtSigned(
-                        (analysis.picks.reduce((s, p) => s + p.ev, 0) / analysis.picks.length) * 100,
-                        1,
-                      )}%`
-                    : "—"
-                }
-              />
+              <Stat label="Prop modello" value={analysis.playerProps.length} tone="lime" />
+              <Stat label="Squadre" value={analysis.metrics ? Object.keys(analysis.metrics).length : 0} tone="cyan" />
+              <Stat label="Simulazioni" value="10.000" sub="per partita" />
             </div>
           </Card>
 
@@ -98,7 +91,7 @@ export default async function AnalystPage({ searchParams }: Search) {
                 confidenza e follow-up.
               </li>
               <li>
-                <span className="text-lime">Squadre e giocatori</span> — PI, metriche, forma, roster, payroll.
+                <span className="text-lime">Squadre e giocatori</span> — PI, metriche, forma e roster ufficiale.
               </li>
               <li>
                 <span className="text-lime">Confronti</span> — testa a testa tra due squadre, numero per numero.
@@ -111,8 +104,8 @@ export default async function AnalystPage({ searchParams }: Search) {
                 <span className="text-lime">Confronti tra giocatori</span> — stagione, efficienza, PI e trend recente.
               </li>
               <li>
-                <span className="text-lime">Notizie e web</span> — feed ESPN e, se configurata, ricerca Perplexity con
-                fonti cliccabili.
+                <span className="text-lime">Notizie</span> — feed Eurohoops e, se configurata, ricerca web con fonti
+                cliccabili.
               </li>
               <li>
                 <span className="text-lime">Stile di gioco</span> — ritmo, ORtg/DRtg, tiro da 3, punti in area,
@@ -125,13 +118,12 @@ export default async function AnalystPage({ searchParams }: Search) {
                 <span className="text-lime">Azioni</span> — tipologia di conclusione e punti per tentativo.
               </li>
               <li>
-                <span className="text-lime">Infortuni</span> — status e impatto stimato sul margine.
+                <span className="text-lime">Probabilità</span> — simulazione Monte Carlo, spread e totale del modello,
+                quota equa.
               </li>
               <li>
-                <span className="text-lime">Contratti</span> — salari, anni residui, opzioni.
-              </li>
-              <li>
-                <span className="text-lime">Mercato</span> — spread, totali, moneyline, EV e stake.
+                <span className="text-lime">Limiti dichiarati</span> — salari e infortuni non sono pubblici: l&apos;analista
+                lo dice invece di inventare.
               </li>
             </ul>
           </Card>
@@ -153,37 +145,38 @@ export default async function AnalystPage({ searchParams }: Search) {
               </Link>
             </div>
             <p className="mt-2 text-[0.7rem] leading-relaxed text-white/50">
-              Dati live ESPN, con StatMuse API opzionale per la verifica. Basketball Reference, NBA.com/Stats, Spotrac
-              e Cleaning the Glass sono link di approfondimento esterni; le quote sono sempre europee (decimali).
+              Dati live dalle API ufficiali EuroLeague, notizie dal feed Eurohoops. RealGM, BasketNews, Proballers e
+              EuroLeague Stats sono link di verifica esterni. Le quote del book non sono disponibili: pubblichiamo solo
+              quote eque del modello.
             </p>
           </Card>
 
           <Card>
             <div className="flex items-center justify-between">
-              <div className="label">Migliori value</div>
+              <div className="label">Favorite del giorno</div>
               <Link href="/market" className="text-[0.62rem] text-lime/80 hover:text-lime">
-                tutti →
+                tutte →
               </Link>
             </div>
             <div className="mt-2 space-y-2">
-              {bestPicks.length ? (
-                bestPicks.map((p) => (
+              {leans.length ? (
+                leans.map((row) => (
                   <Link
-                    key={`${p.gameId}-${p.label}`}
-                    href={`/game/${p.gameId}`}
+                    key={row.game.id}
+                    href={`/game/${row.game.id}`}
                     className="block rounded-lg border border-white/6 bg-white/[0.02] px-2.5 py-2 transition hover:border-lime/25"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[0.72rem] font-medium text-white">{p.label}</span>
-                      <span className="mono shrink-0 text-[0.62rem] text-lime">+{(p.ev * 100).toFixed(1)}%</span>
+                      <span className="truncate text-[0.72rem] font-medium text-white">{row.favorite.shortName}</span>
+                      <span className="mono shrink-0 text-[0.62rem] text-lime">{fmtPct(row.prob, 1)}</span>
                     </div>
                     <div className="mono mt-0.5 text-[0.58rem] text-fog">
-                      {p.gameLabel} · prob {fmtPct(p.prob, 0)} · stake {p.stake}%
+                      {row.game.away.abbr} @ {row.game.home.abbr} · quota equa {(1 / Math.max(0.001, row.prob)).toFixed(2)}
                     </div>
                   </Link>
                 ))
               ) : (
-                <div className="text-[0.7rem] text-fog">Nessuna linea con valore.</div>
+                <div className="text-[0.7rem] text-fog">Nessuna partita disponibile.</div>
               )}
             </div>
           </Card>

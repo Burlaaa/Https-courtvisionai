@@ -1,6 +1,5 @@
 import type { DataSource, Tipster } from "@/lib/sources";
 import { DATA_SOURCES, ITALIAN_TIPSTERS, SOURCE_DISCLAIMER, TIPSTER_DISCLAIMER } from "@/lib/sources";
-import { fmtOdds } from "@/lib/format";
 import { Card, Chip, SectionTitle } from "./ui";
 
 const STATUS_TONE: Record<DataSource["status"], "lime" | "cyan" | "amber" | "rose"> = {
@@ -162,60 +161,5 @@ export function TipsterLinkList() {
       </ul>
       <p className="mt-3 border-t border-white/5 pt-2 text-[0.6rem] leading-relaxed text-white/30">{TIPSTER_DISCLAIMER}</p>
     </Card>
-  );
-}
-
-export function OddsExplainer() {
-  const examples = [
-    { us: 150, label: "+150" },
-    { us: -110, label: "-110" },
-    { us: -200, label: "-200" },
-  ];
-
-  return (
-    <Card>
-      <div className="flex items-center justify-between gap-2">
-        <div className="label">Quote europee</div>
-        <Chip tone="lime">decimale</Chip>
-      </div>
-      <p className="mt-2 text-[0.72rem] leading-relaxed text-white/55">
-        Tutte le quote di CourtVision sono europee, cioè decimali. Il numero include la puntata:{" "}
-        <span className="text-white/80">2.50</span> su 10€ restituisce 25€, con 15€ di profitto.
-      </p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {examples.map((example) => (
-          <div key={example.label} className="rounded-xl border border-white/6 bg-white/[0.02] px-2.5 py-2">
-            <div className="label text-[0.5rem]">US {example.label}</div>
-            <div className="mono mt-1 text-sm font-semibold text-lime">{fmtOdds(example.us)}</div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-3 space-y-1 border-t border-white/5 pt-2 text-[0.62rem] leading-relaxed text-white/35">
-        <p>Quota positiva: 1 + quota US / 100.</p>
-        <p>Quota negativa: 1 + 100 / |quota US|.</p>
-        <p>Le quote si muovono: verifica sempre il prezzo sul book prima di giocare.</p>
-      </div>
-    </Card>
-  );
-}
-
-export function SourcesIntro() {
-  return (
-    <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-      <Card>
-        <SectionTitle kicker="Trasparenza" title="Link, non copie" />
-        <p className="text-[0.72rem] leading-relaxed text-white/55">
-          Le fonti esterne servono a verificare e approfondire. Non estraiamo automaticamente i loro dati: le metriche
-          mostrate nell'app sono calcolate dal feed pubblico ESPN.
-        </p>
-      </Card>
-      <Card>
-        <SectionTitle kicker="Mercato" title="Un solo formato" />
-        <p className="text-[0.72rem] leading-relaxed text-white/55">
-          Le quote americane vengono convertite in europee prima di essere mostrate. EV, probabilità implicita e stake
-          restano calcolati sulla quota decimale.
-        </p>
-      </Card>
-    </div>
   );
 }

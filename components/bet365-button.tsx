@@ -39,7 +39,7 @@ export function Bet365Button({
         rel="nofollow noopener noreferrer"
         className="rounded-lg border border-amber/30 bg-amber/[0.06] px-2.5 py-1.5 text-[0.64rem] font-semibold text-amber transition hover:bg-amber/10"
       >
-        Apri Bet365 ↗
+        Apri il book ↗
       </a>
       {!compact && (
         <button
@@ -52,8 +52,7 @@ export function Bet365Button({
       )}
       {note && (
         <p className="basis-full text-[0.58rem] leading-relaxed text-white/30">
-          Apre Bet365 in una nuova scheda. La quota mostrata viene dal feed, non da Bet365: verifica sempre il prezzo
-          nel book prima di giocare.
+          Apre il book in una nuova scheda. Le quote EuroLeague non arrivano da un feed: verifica il prezzo reale sul sito prima di giocare.
         </p>
       )}
     </div>

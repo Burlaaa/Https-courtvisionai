@@ -46,7 +46,7 @@ export function AnalystChat({
     {
       role: "assistant",
       text:
-        "Sono CourtVision AI. Prima riconosco la domanda e calcolo i fatti sui dati NBA live, poi rispondo con numeri, evidenze e fonti. Se è configurata la ricerca web, verifico anche le notizie recenti.\n\n" +
+        "Sono CourtVision AI. Prima riconosco la domanda e calcolo i fatti sui dati EuroLeague live, poi rispondo con numeri, evidenze e fonti. Se è configurata la ricerca web, verifico anche le notizie recenti.\n\n" +
         (gameLabel
           ? `Contesto attivo: ${gameLabel}. Chiedimi proiezione, chiavi tattiche, infortuni, tiri o mercato.`
           : "Chiedimi di una partita, di una squadra, di un giocatore o di una giocata specifica. Puoi anche contestare un dato: “Trae Young guida la lega in APG?”."),
@@ -108,7 +108,7 @@ export function AnalystChat({
     <div className="card flex h-[calc(100vh-13rem)] min-h-[520px] flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-white/8 px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime text-[#0a0d06]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-lime text-[#1b0c02]">
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M4 19V5m16 14V5M4 12h16" strokeLinecap="round" />
               <circle cx="12" cy="17" r="2.2" />
@@ -137,7 +137,7 @@ export function AnalystChat({
               <div
                 className={
                   m.role === "user"
-                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-lime px-3.5 py-2.5 text-[0.8rem] leading-relaxed text-[#0a0d06]"
+                    ? "max-w-[85%] rounded-2xl rounded-br-md bg-lime px-3.5 py-2.5 text-[0.8rem] leading-relaxed text-[#1b0c02]"
                     : "max-w-[94%] rounded-2xl rounded-bl-md border border-white/8 bg-white/[0.035] px-3.5 py-3 text-[0.78rem] leading-relaxed text-white/80"
                 }
               >

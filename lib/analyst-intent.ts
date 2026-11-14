@@ -1,4 +1,4 @@
-import type { StatLeader } from "./espn";
+import type { StatLeader } from "./euroleague";
 
 /**
  * The analyst always builds a small, explicit plan before touching data.

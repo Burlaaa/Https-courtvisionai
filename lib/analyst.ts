@@ -1,5 +1,5 @@
 import type { GameAnalysis, SlateAnalysis } from "./game";
-import type { ContractYear, Injury, NewsItem, PlayerContract, StatLeader } from "./espn";
+import type { ContractYear, Injury, NewsItem, PlayerContract, StatLeader } from "./euroleague";
 import type { LeagueTable } from "./league";
 import type { PlayerProfile } from "./player";
 import type { TeamDossier } from "./team";
@@ -43,13 +43,14 @@ export function buildVerdict(a: GameAnalysis): Verdict {
   const fav = p.margin >= 0 ? a.game.home : a.game.away;
   const dog = p.margin >= 0 ? a.game.away : a.game.home;
 
+  const fairOdds = (1 / Math.max(0.001, p.homeProb >= 0.5 ? p.homeProb : 1 - p.homeProb)).toFixed(2);
   const headline = best
     ? `Valore su ${best.label}`
-    : "Mercato allineato al modello: nessun edge netto";
+    : `${fav.shortName} favorita di ${Math.abs(p.margin).toFixed(1)}`;
 
   const sub = best
     ? `EV ${fmtSigned(best.ev * 100, 1)}% · probabilità modello ${fmtPct(best.prob, 0)} contro ${fmtPct(best.implied, 0)} implicita · stake suggerita ${best.stake}% del bankroll`
-    : `Il modello stima ${fav.shortName} favorita di ${Math.abs(p.margin).toFixed(1)} punti, ma la linea non offre un vantaggio statistico sufficiente.`;
+    : `Probabilità ${fmtPct(p.homeProb, 0)} per ${a.game.home.shortName} e ${fmtPct(p.awayProb, 0)} per ${dog.shortName}; quota equa della favorita ${fairOdds}. Le quote del book non sono disponibili nel feed EuroLeague.`;
 
   const bullets: string[] = [];
 
@@ -62,7 +63,7 @@ export function buildVerdict(a: GameAnalysis): Verdict {
 
   if (typeof p.espnHomeProb === "number") {
     bullets.push(
-      `Il modello proprietario assegna ${fmtPct(p.modelHomeProb, 0)} a ${a.game.home.shortName}, il matchup predictor ESPN ${fmtPct(p.espnHomeProb, 0)}: la sintesi usata per il mercato è ${fmtPct(p.homeProb, 0)}.`,
+      `Il modello proprietario assegna ${fmtPct(p.modelHomeProb, 0)} a ${a.game.home.shortName}, il matchup predictor EuroLeague ${fmtPct(p.espnHomeProb, 0)}: la sintesi usata per il mercato è ${fmtPct(p.homeProb, 0)}.`,
     );
   } else {
     bullets.push(
@@ -73,7 +74,7 @@ export function buildVerdict(a: GameAnalysis): Verdict {
   const h = a.tactical.home;
   const w = a.tactical.away;
   bullets.push(
-    `Chiave tattica: ${a.game.home.abbr} ${h.pace > w.pace ? "vuole alzare il ritmo" : "vuole rallentare"} (${h.pace.toFixed(1)} vs ${w.pace.toFixed(1)} possessi) e ${h.threeVolume > w.threeVolume ? "spinge di più dall'arco" : "attacca più dentro l'area"} (${fmtPct(h.threeVolume, 0)} vs ${fmtPct(w.threeVolume, 0)} di tiri da 3).`,
+    `Chiave tattica: ${Math.abs(h.pace - w.pace) < 0.5 ? "ritmo praticamente identico" : `${a.game.home.abbr} ${h.pace > w.pace ? "vuole alzare il ritmo" : "vuole rallentare"}`} (${h.pace.toFixed(1)} vs ${w.pace.toFixed(1)} possessi) e ${Math.abs(h.threeVolume - w.threeVolume) < 0.01 ? "volumi da 3 simili" : `${h.threeVolume > w.threeVolume ? "spinge di più dall'arco" : "attacca più dentro l'area"}`} (${fmtPct(h.threeVolume, 0)} vs ${fmtPct(w.threeVolume, 0)} di tiri da 3).`,
   );
 
   const outs = [...p.injuryHome.out, ...p.injuryAway.out];
@@ -85,14 +86,14 @@ export function buildVerdict(a: GameAnalysis): Verdict {
         .join(", ")}${outs.length > 3 ? "…" : ""}). Aggiustamento applicato dal modello: ${fmtSigned(-(p.injuryHome.adj * 0.5), 1)} punti per ${a.game.home.abbr}, ${fmtSigned(-(p.injuryAway.adj * 0.5), 1)} per ${a.game.away.abbr}.`,
     );
   } else {
-    bullets.push("Nessun infortunio rilevante segnalato per le due squadre: proiezione non corretta.");
+    bullets.push("EuroLeague non pubblica un report infortuni strutturato: nessuna correzione applicata e nessun assente inventato.");
   }
 
   bullets.push(
-    `Mercato: ${a.primary ? `${a.primary.provider}, linea ${a.primary.homeSpread ?? "n/d"} e totale ${a.primary.total ?? "n/d"}` : "quote non disponibili"}. ${dog.shortName} parte sfavorita di ${Math.abs(p.margin).toFixed(1)} punti secondo il modello.`,
+    `Mercato: ${a.primary ? `${a.primary.provider}, linea ${a.primary.homeSpread ?? "n/d"} e totale ${a.primary.total ?? "n/d"}` : "quote book non disponibili"}. ${dog.shortName} parte sfavorita di ${Math.abs(p.margin).toFixed(1)} punti secondo il modello; quota equa del modello ${fairOdds} sulla favorita.`,
   );
 
-  return { headline, sub, tone: best ? (best.rating === "Forte" ? "lime" : "cyan") : "amber", bullets };
+  return { headline, sub, tone: best ? (best.rating === "Forte" ? "lime" : "cyan") : "lime", bullets };
 }
 
 /* ------------------------------------------------------------- questions --- */
@@ -149,7 +150,7 @@ export function answerLocally(questionRaw: string, ctx: AnalystContext): string 
       ]) {
         out.push("");
         out.push(`${side.team.shortName} (${side.list.length})`);
-        if (!side.list.length) out.push("• Nessun giocatore segnalato nell'injury report ESPN.");
+        if (!side.list.length) out.push("• Nessun giocatore segnalato nell'injury report EuroLeague.");
         for (const inj of side.list) {
           const share = (inj as Injury & { recentShare?: number }).recentShare ?? 0;
           out.push(
@@ -178,7 +179,7 @@ export function answerLocally(questionRaw: string, ctx: AnalystContext): string 
       }
       out.push("");
       out.push(
-        "I dati contrattuali arrivano dal roster ESPN (stagione corrente) e includono opzioni e trade kicker quando presenti.",
+        "I dati contrattuali arrivano dal roster EuroLeague (stagione corrente) e includono opzioni e trade kicker quando presenti.",
       );
       return out.join("\n");
     }
@@ -206,7 +207,7 @@ export function answerLocally(questionRaw: string, ctx: AnalystContext): string 
         out.push("");
       }
       out.push(
-        "Le zone sono ricostruite dalle coordinate reali dei tiri nel play-by-play e calibrate sulla geometria del campo NBA (arco 23,75 ft, angoli a 22 ft).",
+        "Le zone sono ricostruite dalle coordinate reali dei tiri nel play-by-play e calibrate sulla geometria del campo EuroLeague (arco 23,75 ft, angoli a 22 ft).",
       );
       return out.join("\n");
     }
@@ -327,7 +328,7 @@ export function answerLocally(questionRaw: string, ctx: AnalystContext): string 
   }
 
   /* ---- generic ---- */
-  out.push("Posso analizzare la giornata NBA con dati reali: proiezioni, quote, infortuni, tiri, schemi e contratti.");
+  out.push("Posso analizzare la giornata EuroLeague con dati reali: proiezioni, quote, infortuni, tiri, schemi e contratti.");
   out.push("");
   if (ctx.slate?.games.length) {
     out.push(`Giornata con ${ctx.slate.games.length} partite. Le partite disponibili:`);
@@ -388,7 +389,7 @@ function answerPlayer(q: string, p: PlayerProfile, ctx: AnalystContext): string 
   if (has(q, "contratt", "salar", "stipend", "scadenza", "opzione")) {
     const c = ctx.playerContract;
     if (!c?.years.length) {
-      out.push("Contratto non disponibile nel feed ESPN per questo giocatore.");
+      out.push("Contratto non disponibile nel feed EuroLeague per questo giocatore.");
     } else {
       out.push(`Valore residuo: ${fmtSalary(c.totalRemaining)} su ${c.years.length} stagioni.`);
       out.push("");
@@ -444,7 +445,7 @@ function answerPlayer(q: string, p: PlayerProfile, ctx: AnalystContext): string 
     out.push(
       inj
         ? `${p.name} è segnalato come ${inj.status}${inj.comment ? `: ${inj.comment}` : ""}.`
-        : `${p.name} non compare nel report infortuni ESPN.`,
+        : `${p.name} non compare nel report infortuni EuroLeague.`,
     );
     return out.join("\n");
   }
@@ -541,7 +542,7 @@ function answerTeam(q: string, t: TeamDossier, ctx: AnalystContext): string {
   }
 
   if (has(q, "infortun", "disponibil", "manca")) {
-    if (!t.injuries.length) out.push("Nessun giocatore nel report infortuni ESPN.");
+    if (!t.injuries.length) out.push("Nessun giocatore nel report infortuni EuroLeague.");
     else for (const i of t.injuries) out.push(`• ${i.name} (${i.position ?? "—"}) — ${i.status}`);
     return out.join("\n");
   }

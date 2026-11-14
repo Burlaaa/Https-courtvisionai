@@ -15,11 +15,10 @@ export function VerdictPanel({ analysis }: { analysis: GameAnalysis }) {
     v.tone === "lime" ? "border-lime/25" : v.tone === "cyan" ? "border-cyan/25" : "border-amber/25";
   return (
     <Card className={cn("relative overflow-hidden", toneBorder)}>
-      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-lime/10 blur-3xl" />
       <div className="relative">
         <div className="flex items-center justify-between gap-3">
           <div className="label">Verdetto dell&apos;analista</div>
-          <Chip tone={v.tone}>{analysis.bestPick ? analysis.bestPick.rating : "no edge"}</Chip>
+          <Chip tone={v.tone}>{analysis.bestPick ? analysis.bestPick.rating : "modello"}</Chip>
         </div>
         <h2 className="mt-3 text-2xl font-bold leading-tight tracking-tight text-white">{v.headline}</h2>
         <p className="mt-2 text-[0.78rem] leading-relaxed text-white/55">{v.sub}</p>
@@ -71,7 +70,7 @@ export function ProjectionCard({ analysis }: { analysis: GameAnalysis }) {
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Stat label="Possessi" value={p.pace.toFixed(1)} />
         <Stat label="Modello" value={fmtPct(p.modelHomeProb, 0)} sub="prob. casa" />
-        <Stat label="ESPN" value={p.espnHomeProb ? fmtPct(p.espnHomeProb, 0) : "—"} sub="predictor" />
+        <Stat label="EuroLeague" value={p.espnHomeProb ? fmtPct(p.espnHomeProb, 0) : "—"} sub="predictor" />
       </div>
 
       {p.calibrated && (        <p className="mt-2 text-[0.6rem] leading-relaxed text-white/30">
@@ -252,7 +251,7 @@ export function HeatPanel({ analysis }: { analysis: GameAnalysis }) {
             )}
             <p className="mt-3 text-[0.6rem] leading-relaxed text-white/30">
               Campione: ultima partita conclusa{recent?.date ? ` (${new Date(recent.date).toLocaleDateString("it-IT")})` : ""}.
-              Coordinate reali del play-by-play, proiettate sul campo NBA.
+              Coordinate reali del play-by-play, proiettate sul campo EuroLeague.
             </p>
           </Card>
         );
@@ -396,7 +395,7 @@ export function InjuriesPanel({ analysis }: { analysis: GameAnalysis }) {
               </ul>
             ) : (
               <div className="px-4 py-6 text-center text-[0.72rem] text-fog">
-                Nessun giocatore nel report infortuni ESPN.
+                Nessun giocatore nel report infortuni EuroLeague.
               </div>
             )}
           </Card>
@@ -410,7 +409,7 @@ export function InjuriesPanel({ analysis }: { analysis: GameAnalysis }) {
 
 export function ContractsPanel({ analysis }: { analysis: GameAnalysis }) {
   if (!analysis.contracts.length) {
-    return <Empty title="Dati contrattuali non disponibili" hint="Il roster ESPN non espone i salari per questa stagione." />;
+    return <Empty title="Dati contrattuali non disponibili" hint="Il roster EuroLeague non espone i salari per questa stagione." />;
   }
   return (
     <Card padded={false} className="overflow-hidden">
@@ -438,13 +437,13 @@ export function ContractsPanel({ analysis }: { analysis: GameAnalysis }) {
             <span className="mono text-right text-[0.78rem] font-semibold text-lime">{fmtSalary(c.salary)}</span>
             <span className="mono text-right text-[0.7rem] text-white/70">{c.yearsRemaining ?? "—"}</span>
             <span className="text-[0.62rem] text-fog">
-              {c.optionType === 1 ? "player option" : c.optionType === 2 ? "team option" : c.experience ? `${c.experience} anni NBA` : "—"}
+              {c.optionType === 1 ? "player option" : c.optionType === 2 ? "team option" : c.experience ? `${c.experience} anni EuroLeague` : "—"}
             </span>
           </Link>
         ))}
       </div>
       <div className="border-t border-white/8 px-4 py-2.5 text-[0.6rem] text-white/30">
-        Salari della stagione corrente dal roster ESPN. Clicca un giocatore per storico contrattuale e heat map personale.
+        Salari della stagione corrente dal roster EuroLeague. Clicca un giocatore per storico contrattuale e heat map personale.
       </div>
     </Card>
   );
@@ -454,7 +453,7 @@ export function ContractsPanel({ analysis }: { analysis: GameAnalysis }) {
 
 export function MarketPanel({ analysis }: { analysis: GameAnalysis }) {
   if (!analysis.markets.length) {
-    return <Empty title="Quote non disponibili" hint="ESPN non espone il mercato per questa partita." />;
+    return <Empty title="Quote non disponibili" hint="EuroLeague non espone il mercato per questa partita." />;
   }
   const fairSpread = -analysis.projection.margin;
 

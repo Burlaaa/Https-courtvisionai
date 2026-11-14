@@ -1,4 +1,4 @@
-import { gameFromSummary, getGameSummary, getScoreboard, ymd, type Game, type Json } from "./espn";
+import { gameFromSummary, getGameSummary, getScoreboard, ymd, type Game, type Json } from "./euroleague";
 import { boxPlayers } from "./analytics";
 import { buildHighlights, type Highlight } from "./highlights";
 
@@ -113,7 +113,7 @@ function labelFor(date: string): string {
 }
 
 /**
- * The latest night that actually produced finals. NBA schedules have empty
+ * The latest night that actually produced finals. EuroLeague schedules have empty
  * days (and the current US slate may still be pre-game), so we walk back a
  * few days instead of assuming "yesterday".
  */
@@ -137,7 +137,7 @@ export async function getNightSlate(): Promise<NightSlate> {
 
 function secondsOf(play: Json): number {
   const period = Number(play?.period?.number ?? 1);
-  // ESPN uses "M:SS" above one minute but a bare "29.6" under a minute.
+  // EuroLeague uses "M:SS" above one minute but a bare "29.6" under a minute.
   const raw = String(play?.clock?.displayValue ?? "0:00").trim();
   const parts = raw.split(":");
   const remaining =

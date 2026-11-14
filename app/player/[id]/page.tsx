@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getContract, getInjuries } from "@/lib/espn";
+import { getInjuries } from "@/lib/euroleague";
 import { aggregateShots, getRecentGames } from "@/lib/analytics";
-import { contractFromRoster, getPlayerProfile } from "@/lib/player";
-import { fmtDate, fmtSalary } from "@/lib/format";
+import { getPlayerProfile } from "@/lib/player";
+import { fmtDate } from "@/lib/format";
 import { HeatLegend, ShotCourt, ZoneTable } from "@/components/court";
 import { PerfGauge, PiBreakdown } from "@/components/perf";
+import { BarSeries, SplitBar, TrendLine } from "@/components/charts";
 import { HighlightsFeed } from "@/components/highlights";
 import { Callout, Card, Chip, Empty, SectionTitle, Stat, TeamLogo } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -24,15 +25,14 @@ export default async function PlayerPage({ params }: Params) {
   const profile = await getPlayerProfile(id);
   if (!profile) notFound();
 
-  const [games, espnContract, injuries] = await Promise.all([
+  const [games, injuries] = await Promise.all([
     profile.teamId ? getRecentGames(profile.teamId, 3) : Promise.resolve([]),
-    getContract(id),
     getInjuries(),
   ]);
-  const contract =
-    espnContract ?? (profile.teamId ? await contractFromRoster(profile.teamId, id) : null);
 
   const agg = aggregateShots(games, id);
+  const recent = [...profile.games].slice(0, 8).reverse();
+  const avg = (values: number[]) => (values.length ? values.reduce((s, v) => s + v, 0) / values.length : 0);
   const highlights = games
     .flatMap((g) => g.highlights)
     .filter((h) => h.athleteId === id)
@@ -88,7 +88,7 @@ export default async function PlayerPage({ params }: Params) {
               {profile.age ?? "—"} anni
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {profile.experience !== undefined && <Chip tone="neutral">{profile.experience} anni NBA</Chip>}
+              {profile.experience !== undefined && <Chip tone="neutral">{profile.experience} anni EuroLeague</Chip>}
               {profile.birthPlace && <Chip tone="neutral">{profile.birthPlace}</Chip>}
               {profile.season && <Chip tone="neutral">{profile.season.gp} partite</Chip>}
             </div>
@@ -193,9 +193,76 @@ export default async function PlayerPage({ params }: Params) {
         </Card>
       </section>
 
+      <section className="mt-8">
+        <SectionTitle
+          kicker="Grafici"
+          title="Produzione e trend"
+          hint="Serie calcolata dal game log EuroLeague: barre per gara, linea di impatto e percentuali al tiro."
+        />
+        {recent.length ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <div className="flex items-center justify-between gap-2">
+                <div className="label">Punti per gara</div>
+                <Chip tone="lime">media {avg(recent.map((g) => g.pts)).toFixed(1)}</Chip>
+              </div>
+              <BarSeries
+                items={recent.map((g) => ({
+                  label: g.opponent ?? "—",
+                  value: g.pts,
+                  hint: g.result,
+                }))}
+              />
+            </Card>
+            <Card>
+              <div className="flex items-center justify-between gap-2">
+                <div className="label">Impatto per gara</div>
+                <Chip tone="cyan">media {avg(recent.map((g) => g.impact)).toFixed(1)}</Chip>
+              </div>
+              <TrendLine
+                items={recent.map((g) => ({ label: g.opponent ?? "—", value: g.impact }))}
+                id={`impact-${id}`}
+              />
+            </Card>
+            <Card>
+              <div className="label">Rimbalzi e assist</div>
+              <div className="mt-2 text-[0.56rem] uppercase tracking-wider text-fog">
+                Rimbalzi · media {avg(recent.map((g) => g.reb)).toFixed(1)}
+              </div>
+              <BarSeries
+                items={recent.map((g) => ({ label: g.opponent ?? "—", value: g.reb }))}
+                height={64}
+                color="#f6f4f1"
+              />
+              <div className="mt-3 text-[0.56rem] uppercase tracking-wider text-fog">
+                Assist · media {avg(recent.map((g) => g.ast)).toFixed(1)}
+              </div>
+              <BarSeries items={recent.map((g) => ({ label: g.opponent ?? "—", value: g.ast }))} height={64} />
+            </Card>
+            <Card>
+              <div className="label">Percentuali al tiro</div>
+              <div className="mt-3 space-y-3">
+                <SplitBar label="Tiri da 2 e da 3 (FG%)" value={season?.fgPct ?? 0} note="stagione in corso" />
+                <SplitBar label="Tiri da 3 (3P%)" value={season?.tpPct ?? 0} color="#f6f4f1" />
+                <SplitBar label="Tiri liberi (FT%)" value={season?.ftPct ?? 0} color="#a69c92" />
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-white/5 pt-2">
+                <Stat label="Punti/36′" value={season && season.min > 0 ? ((season.pts / season.min) * 36).toFixed(1) : "—"} />
+                <Stat label="Palle perse" value={season?.tov.toFixed(1) ?? "—"} />
+                <Stat label="Falli" value={season?.pf.toFixed(1) ?? "—"} />
+              </div>
+            </Card>
+          </div>
+        ) : (
+          <Card>
+            <Empty title="Grafici non disponibili" hint="Il game log EuroLeague non contiene gare per questo giocatore." />
+          </Card>
+        )}
+      </section>
+
       <section className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <SectionTitle kicker="Trend" title="Ultime partite" hint="Punti, rimbalzi, assist e impatto per gara (dal game log ESPN)." />
+          <SectionTitle kicker="Trend" title="Ultime partite" hint="Punti, rimbalzi, assist e impatto per gara (dal game log EuroLeague)." />
           <Card padded={false} className="overflow-hidden">
             {profile.games.length ? (
               <div className="overflow-x-auto">
@@ -242,31 +309,15 @@ export default async function PlayerPage({ params }: Params) {
         <div>
           <SectionTitle kicker="Contratto" title="Salario e scadenze" />
           <Card padded={false} className="overflow-hidden">
-            {contract?.years.length ? (
-              <div className="divide-y divide-white/5">
-                {contract.years.map((y) => (
-                  <div key={y.season} className="flex items-center justify-between px-4 py-2.5">
-                    <div>
-                      <div className="mono text-[0.74rem] text-white">{y.season}</div>
-                      <div className="text-[0.56rem] text-fog">
-                        {y.active ? "stagione corrente" : `${y.yearsRemaining} anni residui`}
-                        {y.optionType === 1 ? " · player option" : y.optionType === 2 ? " · team option" : ""}
-                        {y.tradeKicker ? " · trade kicker" : ""}
-                      </div>
-                    </div>
-                    <span className="mono text-[0.8rem] font-semibold text-lime">{fmtSalary(y.salary)}</span>
-                  </div>
-                ))}
-                <div className="flex items-center justify-between bg-lime/[0.04] px-4 py-2.5">
-                  <span className="text-[0.68rem] font-semibold text-lime">Totale residuo</span>
-                  <span className="mono text-[0.82rem] font-bold text-lime">{fmtSalary(contract.totalRemaining)}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="p-5">
-                <Empty title="Contratto non disponibile" hint="ESPN non espone i dettagli per questo giocatore." />
-              </div>
-            )}
+            <div className="p-5">
+              <Empty
+                title="Contratto non pubblico"
+                hint="EuroLeague non pubblica i compensi dei giocatori: per i riferimenti di mercato consulta HoopsHype o BasketNews."
+              />
+            </div>
+            <div className="border-t border-white/8 px-4 py-2.5 text-[0.6rem] leading-relaxed text-white/30">
+              Nessun salario viene stimato o inventato: il dato non è disponibile in una fonte ufficiale.
+            </div>
           </Card>
         </div>
       </section>

@@ -3,7 +3,7 @@ import { getLeagueTable, piComponents } from "@/lib/league";
 import { PerfGauge, PiBreakdown } from "@/components/perf";
 import { Callout, Card, Chip, SectionTitle, Stat, TeamLogo } from "@/components/ui";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function TeamsPage() {
   const table = await getLeagueTable();
@@ -14,14 +14,17 @@ export default async function TeamsPage() {
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="label">Squadre · NBA 2026-27</div>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">Performance Index delle 30 squadre</h1>
+          <div className="label">Squadre · EuroLeague 2026-27</div>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">Performance Index delle 20 squadre</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/50">
             Un unico numero per ordinare la lega: media pesata dei percentili di Net Rating, attacco, difesa, tiro,
             palle perse e rimbalzi offensivi. Clicca una squadra per il dossier completo.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/compare?mode=team" className="btn text-[0.75rem]">
+            Confronta squadre →
+          </Link>
           <Chip tone="lime">{teams.length} squadre</Chip>
           <Chip tone="neutral">aggiornato {new Date(table.generatedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</Chip>
         </div>
@@ -63,7 +66,7 @@ export default async function TeamsPage() {
         <SectionTitle
           kicker="Classifica completa"
           title="Tutte le squadre, ordinate per PI"
-          hint="Percentili calcolati sulle 30 squadre della lega. Il PI non è una previsione: è una fotografia dell'efficienza."
+          hint="Percentili calcolati sulle 20 squadre della lega. Il PI non è una previsione: è una fotografia dell'efficienza."
         />
         <Card padded={false} className="overflow-hidden">
           <div className="overflow-x-auto">
@@ -112,7 +115,7 @@ export default async function TeamsPage() {
         <Card>
           <div className="label">Come si calcola il Performance Index</div>
           <p className="mt-2 text-[0.72rem] leading-relaxed text-white/50">
-            Ogni metrica diventa un percentile (0-100) rispetto alle altre 29 squadre. Il PI è la media pesata di quei
+            Ogni metrica diventa un percentile (0-100) rispetto alle altre 19 squadre. Il PI è la media pesata di quei
             percentili: più è alto, più la squadra è forte nel complesso, non solo in una categoria.
           </p>
           <div className="mt-3">

@@ -9,7 +9,8 @@ const TABS = [
   { href: "/teams", label: "Squadre", icon: "teams" as const },
   { href: "/players", label: "Giocatori", icon: "players" as const },
   { href: "/insights", label: "Insights", icon: "insights" as const },
-  { href: "/market", label: "Mercato", icon: "market" as const },
+  { href: "/market", label: "Probabilità", icon: "market" as const },
+  { href: "/picks", label: "Migliori", icon: "market" as const },
   { href: "/analyst", label: "AI", icon: "ai" as const },
 ];
 
@@ -78,9 +79,9 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label="Navigazione principale"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#05060a]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#0a0705]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
-      <div className="mx-auto grid max-w-2xl grid-cols-7">
+      <div className="mx-auto grid max-w-2xl grid-cols-8">
         {TABS.map((tab) => {
           const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
           return (

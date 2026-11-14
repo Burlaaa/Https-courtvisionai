@@ -2,14 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getGameAnalysis } from "@/lib/game";
 import { buildVerdict } from "@/lib/analyst";
-import { fmtDate, fmtOdds, fmtPct, fmtTime } from "@/lib/format";
+import { fmtDate, fmtPct, fmtTime } from "@/lib/format";
 import {
   ActionsPanel,
   ContractsPanel,
   HeatPanel,
   InjuriesPanel,
-  MarketPanel,
-  PicksPanel,
   ProjectionCard,
   StyleCompare,
   TacticalPanel,
@@ -20,8 +18,9 @@ import { PlayerPerformanceList } from "@/components/player-props";
 import { SimulationPanel } from "@/components/simulation-panel";
 import { MatchThesis } from "@/components/match-thesis";
 import { Callout, Card, Chip, SectionTitle, TeamLogo } from "@/components/ui";
+import { buildBetBoard } from "@/lib/bets";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -31,7 +30,7 @@ export async function generateMetadata({ params }: Params) {
   if (!a) return { title: "Partita non trovata · CourtVision AI" };
   return {
     title: `${a.game.away.shortName} @ ${a.game.home.shortName} · CourtVision AI`,
-    description: `Analisi di ${a.game.away.name} @ ${a.game.home.name}: proiezione, quote, heat map, infortuni e contratti.`,
+    description: `Analisi di ${a.game.away.name} @ ${a.game.home.name}: proiezione, quote eque, heat map dei tiri e lettura tattica.`,
   };
 }
 
@@ -51,10 +50,9 @@ export default async function GamePage({ params }: Params) {
     { id: "tiri", label: "Heat map" },
     { id: "azioni", label: "Azioni & schemi" },
     { id: "highlights", label: "Highlights" },
-    { id: "infermeria", label: "Infortuni" },
+    { id: "infermeria", label: "Disponibilità" },
     { id: "contratti", label: "Contratti" },
-    { id: "mercato", label: "Mercato" },
-    { id: "bets", label: "Bet" },
+    { id: "prop", label: "Prop" },
   ];
 
   return (
@@ -79,15 +77,7 @@ export default async function GamePage({ params }: Params) {
             {game.venue && <span className="hidden text-white/35 sm:inline">· {game.venue}</span>}
           </div>
           <div className="flex items-center gap-2">
-            {primary && (
-              <>
-                <Chip tone="neutral">
-                  {primary.homeSpread !== undefined ? `${primary.homeSpread > 0 ? "+" : ""}${primary.homeSpread}` : "n/d"}
-                </Chip>
-                <Chip tone="neutral">O/U {primary.total ?? "n/d"}</Chip>
-                <Chip tone="violet">{primary.provider}</Chip>
-              </>
-            )}
+            <Chip tone="neutral">quote book non disponibili</Chip>
           </div>
         </div>
 
@@ -107,7 +97,7 @@ export default async function GamePage({ params }: Params) {
       </Card>
 
       {/* anchor nav */}
-      <nav className="sticky top-16 z-40 -mx-5 mt-3 overflow-x-auto border-y border-white/8 bg-[#05060a]/85 px-5 py-2 backdrop-blur">
+      <nav className="sticky top-16 z-40 -mx-5 mt-3 overflow-x-auto border-y border-white/8 bg-[#0a0705]/85 px-5 py-2 backdrop-blur">
         <div className="flex gap-1">
           {anchors.map((a) => (
             <a
@@ -130,7 +120,7 @@ export default async function GamePage({ params }: Params) {
         <SectionTitle
           kicker="Tesi della partita"
           title="Cosa puntare, perché e in virtù di quali fattori"
-          hint="La giocata nasce dalla simulazione, ma ogni fattore è esplicitato: prezzo, forma, riposo, notizie, infortuni, stile e mercato. Se non c'è edge, il modello dice di passare."
+          hint="La probabilità nasce dalla simulazione, ma ogni fattore è esplicitato: forma, riposo, notizie, stile e limiti dei dati. Nessun prezzo del book viene inventato."
         />
         <MatchThesis analysis={analysis} />
       </section>
@@ -139,7 +129,7 @@ export default async function GamePage({ params }: Params) {
         <SectionTitle
           kicker="Motore autonomo"
           title="10.000 partite, una sola giocata"
-          hint="Il modello ricalcola forma, riposo, casa/trasferta, infortuni, notizie e mercato, poi simula il match 10.000 volte. Il risultato è una distribuzione, non una certezza."
+          hint="Il modello ricalcola forma, riposo e casa/trasferta, pesa le notizie disponibili e simula il match 10.000 volte. Il risultato è una distribuzione, non una certezza."
         />
         <SimulationPanel analysis={analysis} />
       </section>
@@ -148,7 +138,7 @@ export default async function GamePage({ params }: Params) {
         <SectionTitle
           kicker="Modello"
           title="Come nasce la proiezione"
-          hint="Rating per 100 possessi, ritmo atteso, vantaggio campo, forma recente, riposo e aggiustamento per gli infortuni. Ogni numero è ricalcolabile."
+          hint="Rating per 100 possessi, ritmo atteso, vantaggio campo, forma recente e riposo. Ogni numero è ricalcolabile dai dati ufficiali."
         />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
@@ -170,15 +160,15 @@ export default async function GamePage({ params }: Params) {
             <div className="label">Probabilità casa (sim)</div>
             <div className="mono mt-1 text-2xl font-bold text-lime">{fmtPct(analysis.simulation.homeWinProb, 1)}</div>
             <div className="mt-1 text-[0.62rem] text-fog">
-              modello {fmtPct(projection.homeProb, 1)} · ESPN {projection.espnHomeProb ? fmtPct(projection.espnHomeProb, 1) : "—"}
+              modello {fmtPct(projection.homeProb, 1)} · EuroLeague {projection.espnHomeProb ? fmtPct(projection.espnHomeProb, 1) : "—"}
             </div>
           </Card>
           <Card>
-            <div className="label">EV migliore</div>
-            <div className="mono mt-1 text-2xl font-bold text-white">
-              {analysis.bestPick ? `+${(analysis.bestPick.ev * 100).toFixed(1)}%` : "—"}
+            <div className="label">Quota equa casa</div>
+            <div className="mono mt-1 text-2xl font-bold text-lime">
+              {(1 / Math.max(0.001, projection.homeProb)).toFixed(2)}
             </div>
-            <div className="mt-1 text-[0.62rem] text-fog">{analysis.bestPick?.label ?? "nessun edge"}</div>
+            <div className="mt-1 text-[0.62rem] text-fog">1 / probabilità, senza margine</div>
           </Card>
         </div>
       </section>
@@ -215,6 +205,117 @@ export default async function GamePage({ params }: Params) {
             </Card>
           </div>
         </div>
+      </section>
+
+      <section id="mercati" className="mt-8 scroll-mt-28">
+        <SectionTitle
+          kicker="Mercati"
+          title="Esito, totali, handicap e scarto"
+          hint="Probabilità e quota equa per ogni mercato della partita. Le quote del book non sono disponibili: inserisci il tuo prezzo nella pagina Migliori bet."
+          right={
+            <Link href="/picks" className="btn text-[0.75rem]">
+              Tutte le giocate →
+            </Link>
+          }
+        />
+        {(() => {
+          const board = buildBetBoard(
+            [analysis.game],
+            { [analysis.game.id]: analysis.projection },
+            { [analysis.game.id]: analysis.simulation },
+            analysis.playerProps,
+          );
+          const totals = board.offers.filter((o) => o.market === "total");
+          const totalLines = [...new Set(totals.map((o) => o.line ?? 0))].sort((a, b) => a - b);
+          const spreads = board.offers.filter((o) => o.market === "spread" && o.id.includes("-spread-home-"));
+          const bands = ["1-5", "6-10", "11-15", "16+"];
+          return (
+            <div className="grid gap-4 lg:grid-cols-3">
+              <Card padded={false}>
+                <div className="label border-b border-white/6 px-3 py-2">Totale punti</div>
+                <div className="divide-y divide-white/5">
+                  {totalLines.map((line) => {
+                    const over = totals.find((o) => o.label === `Over ${line}`);
+                    const under = totals.find((o) => o.label === `Under ${line}`);
+                    if (!over || !under) return null;
+                    return (
+                      <div key={line} className="px-3 py-2 text-[0.66rem]">
+                        <div className="mono flex items-center justify-between text-white/75">
+                          <span>Over {line}</span>
+                          <span className="text-lime">
+                            {(over.probability * 100).toFixed(1)}%{" "}
+                            <span className="text-[0.55rem] text-white/30">({over.fairOdds.toFixed(2)})</span>
+                          </span>
+                        </div>
+                        <div className="mono mt-0.5 flex items-center justify-between text-white/50">
+                          <span>Under {line}</span>
+                          <span>
+                            {(under.probability * 100).toFixed(1)}%{" "}
+                            <span className="text-[0.55rem] text-white/25">({under.fairOdds.toFixed(2)})</span>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+              <Card padded={false}>
+                <div className="label border-b border-white/6 px-3 py-2">Handicap</div>
+                <div className="divide-y divide-white/5">
+                  {spreads.map((home) => {
+                    const away = board.offers.find((o) => o.id === `${analysis.game.id}-spread-away-${-(home.line ?? 0)}`);
+                    if (!away) return null;
+                    return (
+                      <div key={home.id} className="px-3 py-2 text-[0.66rem]">
+                        <div className="mono flex items-center justify-between text-white/75">
+                          <span>
+                            {analysis.game.home.shortName} {home.line! > 0 ? "+" : ""}
+                            {home.line}
+                          </span>
+                          <span className="text-lime">
+                            {(home.probability * 100).toFixed(1)}%{" "}
+                            <span className="text-[0.55rem] text-white/30">({home.fairOdds.toFixed(2)})</span>
+                          </span>
+                        </div>
+                        <div className="mono mt-0.5 flex items-center justify-between text-white/50">
+                          <span>
+                            {analysis.game.away.shortName} {away.line! > 0 ? "+" : ""}
+                            {away.line}
+                          </span>
+                          <span>
+                            {(away.probability * 100).toFixed(1)}%{" "}
+                            <span className="text-[0.55rem] text-white/25">({away.fairOdds.toFixed(2)})</span>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+              <Card padded={false}>
+                <div className="label border-b border-white/6 px-3 py-2">Scarto vittoria</div>
+                <div className="divide-y divide-white/5">
+                  {bands.map((band) => {
+                    const home = board.offers.find((o) => o.id === `${analysis.game.id}-margin-home-${band}`);
+                    const away = board.offers.find((o) => o.id === `${analysis.game.id}-margin-away-${band}`);
+                    if (!home || !away) return null;
+                    return (
+                      <div key={band} className="grid grid-cols-[2.4rem_1fr_1fr] items-center gap-2 px-3 py-2 text-[0.64rem]">
+                        <span className="mono text-white/40">{band}</span>
+                        <span className="mono text-white/70">
+                          {analysis.game.home.abbr} <span className="text-lime">{(home.probability * 100).toFixed(1)}%</span>
+                        </span>
+                        <span className="mono text-right text-white/70">
+                          {analysis.game.away.abbr} <span className="text-lime">{(away.probability * 100).toFixed(1)}%</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            </div>
+          );
+        })()}
       </section>
 
       <section id="tiri" className="mt-8 scroll-mt-28">
@@ -259,9 +360,9 @@ export default async function GamePage({ params }: Params) {
 
       <section id="infermeria" className="mt-8 scroll-mt-28">
         <SectionTitle
-          kicker="Infermeria"
-          title="Disponibilità e impatto"
-          hint="Status dal report ESPN. Il peso sul modello usa anche la quota di punti nell'ultima partita."
+          kicker="Disponibilità"
+          title="Chi manca, secondo le fonti pubbliche"
+          hint="EuroLeague non pubblica un injury report strutturato: il sito non inventa assenze. Il report dei club va verificato su BasketNews, Eurohoops e canali ufficiali."
         />
         <InjuriesPanel analysis={analysis} />
       </section>
@@ -270,69 +371,35 @@ export default async function GamePage({ params }: Params) {
         <SectionTitle
           kicker="Contratti"
           title="Salari e scadenze"
-          hint="I giocatori più pagati delle due squadre, con anni residui e opzioni."
+          hint="EuroLeague non rende pubblici i contratti dei giocatori: la sezione resta vuota invece di riportare cifre non verificate."
         />
         <ContractsPanel analysis={analysis} />
       </section>
 
-      <section id="mercato" className="mt-8 scroll-mt-28">
+      <section id="prop" className="mt-8 scroll-mt-28">
         <SectionTitle
-          kicker="Analisi di mercato"
-          title="Linea, prezzo e valore"
-          hint="Confronto tra book disponibili, linea equa del modello e margine del book (vig)."
+          kicker="Prestazioni giocatori"
+          title="Le linee più probabili di questa partita"
+          hint="Solo prop con probabilità di modello tra 75% e 84% e almeno 5 gare giocate. La proiezione è la media attesa; la quota equa è 1/probabilità, non un prezzo del book."
+          right={
+            <Link href="/builder" className="btn text-[0.75rem]">
+              Componi una multipla →
+            </Link>
+          }
         />
-        <MarketPanel analysis={analysis} />
-        {primary && primary.homeSpread !== undefined && (
-          <div className="mt-3 flex flex-wrap gap-2 text-[0.68rem]">
-            <Chip tone="neutral">
-              Spread implicito casa: {primary.homeNovig ? fmtPct(primary.homeNovig, 1) : "—"}
-            </Chip>
-            <Chip tone="neutral">Totale implicito over: {primary.totalNovig ? fmtPct(primary.totalNovig, 1) : "—"}</Chip>
-            <Chip tone="neutral">ML casa (EU) {fmtOdds(primary.homeML?.american)}</Chip>
-            <Chip tone="neutral">ML ospite (EU) {fmtOdds(primary.awayML?.american)}</Chip>
-          </div>
-        )}
-      </section>
-
-      <section id="bets" className="mt-8 scroll-mt-28">
-        <SectionTitle
-          kicker="Bet consigliate"
-          title="Dove il modello vede valore"
-          hint="Probabilità dalla simulazione Monte Carlo, EV sul no-vig e stake con Kelly frazionato al 20%, tetto al 3%. Ordinate per valore atteso."
-        />
-        <PicksPanel analysis={analysis} />
-        <div className="mt-6 border-t border-white/8 pt-6">
-          <SectionTitle
-            kicker="Prestazioni giocatori"
-            title="Le linee più probabili di questa partita"
-            hint="Solo prop con probabilità di modello tra 75% e 84%, almeno 5 gare e nessun infortunio aperto. La proiezione è la media attesa; il verdetto dice sopra quale quota la bet ha senso. PRA = punti + rimbalzi + assist."
-            right={
-              <Link href="/builder" className="btn text-[0.75rem]">
-                Crea la tua bet →
-              </Link>
-            }
-          />
-          <PlayerPerformanceList items={analysis.playerProps} compact />
-          <div className="mt-3">
-            <Callout tone="cyan">
-              <strong className="font-semibold">Quota equa, non quota book.</strong> La quota equa è 1/probabilità; la
-              quota minima indica il prezzo necessario per un EV del 3%. Confrontala con quella del tuo book: sotto
-              quella soglia, il modello non vede valore.
-            </Callout>
-          </div>
-        </div>
-        <div className="mt-4">
-          <Callout tone="amber">
-            <strong className="font-semibold">Bet365.</strong> Il pulsante apre il book in una nuova scheda. Bet365 non
-            espone un&apos;API pubblica: la quota mostrata arriva dal feed e va verificata sul sito. Non piazziamo
-            scommesse e non siamo affiliati a Bet365.
+        <PlayerPerformanceList items={analysis.playerProps} compact />
+        <div className="mt-3">
+          <Callout tone="cyan">
+            <strong className="font-semibold">Quota equa, non quota book.</strong> La quota equa è 1/probabilità; la
+            quota minima indica il prezzo necessario per un EV del 3%. Confrontala con quella del tuo book: sotto quella
+            soglia, il modello non vede valore.
           </Callout>
         </div>
         <div className="mt-4">
-          <Callout tone="rose">
-            <strong className="font-semibold">Attenzione.</strong> Le quote si muovono e questo modello può sbagliare.
-            Un EV positivo non è una vincita: è un prezzo favorevole su una scommessa incerta. Non inseguire le perdite e
-            non puntare più di quanto puoi permetterti di perdere. Gioco vietato ai minori di 18 anni.
+          <Callout tone="amber">
+            <strong className="font-semibold">Nessuna quota EuroLeague nel feed.</strong> Non esiste un&apos;API pubblica
+            delle quote EuroLeague: le probabilità vengono dal modello, il prezzo lo metti tu dal book. Non piazziamo
+            scommesse e non siamo affiliati ad alcun operatore. Gioco vietato ai minori di 18 anni.
           </Callout>
         </div>
       </section>

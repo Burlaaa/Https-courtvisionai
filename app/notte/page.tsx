@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import type { Game } from "@/lib/espn";
+import type { Game } from "@/lib/euroleague";
 import { getNightDetail, getNightSlate, type NightDetail } from "@/lib/night";
 import { fmtDate, fmtTime } from "@/lib/format";
 import { MomentumChart } from "@/components/momentum";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Risultati della notte · CourtVision AI",
   description:
-    "I finali dell'ultima notte NBA con parziali, momentum azione per azione, statistiche, protagonisti, play-by-play e highlights video.",
+    "I finali dell'ultima notte EuroLeague con parziali, momentum azione per azione, statistiche, protagonisti e play-by-play completo.",
 };
 
 type Props = { searchParams: Promise<{ game?: string }> };
@@ -31,7 +31,7 @@ export default async function NightPage({ searchParams }: Props) {
         <Link href="/" className="text-[0.72rem] text-fog hover:text-lime">
           ← Dashboard
         </Link>
-        <span className="mono text-[0.6rem] text-white/25">Dati ESPN · aggiornato on-demand</span>
+        <span className="mono text-[0.6rem] text-white/25">Dati EuroLeague · aggiornato on-demand</span>
       </div>
 
       <section className="mt-4">
@@ -41,10 +41,10 @@ export default async function NightPage({ searchParams }: Props) {
           <Chip tone="violet">{slate.games.length} finali</Chip>
         </div>
         <h1 className="mt-4 max-w-[20ch] text-3xl font-bold leading-[1.05] tracking-tight text-white sm:text-4xl">
-          La notte NBA, <span className="text-lime">spiegata</span>.
+          La notte EuroLeague, <span className="text-lime">spiegata</span>.
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/55">
-          Parziali, momentum, statistiche, play-by-play e clip video: scegli una partita e leggi come è stata decisa.
+          Parziali, momentum, statistiche e play-by-play: scegli una partita e leggi come è stata decisa.
         </p>
       </section>
 
@@ -66,7 +66,7 @@ export default async function NightPage({ searchParams }: Props) {
             <SectionTitle
               kicker="Finali"
               title="Cosa è successo nella notte"
-              hint="Clicca un risultato per aprire l'analisi completa: momentum, box score, azioni e video."
+              hint="Clicca un risultato per aprire l'analisi completa: momentum, box score e azioni."
             />
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {slate.games.map((g) => {
@@ -89,7 +89,7 @@ export default async function NightPage({ searchParams }: Props) {
                       <ResultRow team={g.home} winner={g.home.winner} />
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/6 pt-2 text-[0.6rem]">
-                      <span className="truncate text-white/30">{g.venue ?? "NBA"}</span>
+                      <span className="truncate text-white/30">{g.venue ?? "EuroLeague"}</span>
                       <span className={active ? "shrink-0 text-lime" : "shrink-0 text-white/40"}>
                         {active ? "In analisi ↓" : "Analisi →"}
                       </span>
@@ -118,9 +118,9 @@ export default async function NightPage({ searchParams }: Props) {
 
       <div className="mt-10">
         <Callout tone="amber">
-          <strong className="font-semibold">Dati e video.</strong> Box score, azioni e clip arrivano dal feed pubblico
-          ESPN. I video sono ospitati da ESPN e partono solo quando li apri; se non ci sono clip, le giocate salienti
-          restano nel feed testuale. Nessuna affiliazione con NBA o ESPN.
+          <strong className="font-semibold">Dati e highlight.</strong> Box score, parziali e play-by-play arrivano dalle API
+          ufficiali EuroLeague. Le clip video non fanno parte del feed pubblico: le giocate salienti restano nel feed
+          testuale, con orologio, quarto e punteggio. Nessuna affiliazione con EuroLeague Basketball.
         </Callout>
       </div>
     </main>
@@ -235,7 +235,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
         <SectionTitle
           kicker="Statistiche"
           title="Il confronto della partita"
-          hint="Box score ESPN: percentuali, rimbalzi, palle perse, area e contropiede. In evidenza chi ha fatto meglio."
+          hint="Box score EuroLeague: percentuali, rimbalzi, palle perse, area e contropiede. In evidenza chi ha fatto meglio."
         />
         <Card padded={false} className="overflow-hidden">
           <div className="grid grid-cols-[1fr_1.2fr_1fr] border-b border-white/8 px-4 py-2.5 text-[0.6rem] uppercase tracking-wider">
@@ -325,7 +325,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
               <details
                 key={period.period}
                 open={idx === detail.periods.length - 1}
-                className="group border-b border-white/8 last:border-0"
+                className="cv-auto group border-b border-white/8 last:border-0"
               >
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 transition hover:bg-white/[0.03]">
                   <span className="text-[0.78rem] font-semibold text-white">{periodLabel(period.period)}</span>
@@ -354,7 +354,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
             ))
           ) : (
             <div className="p-5">
-              <Empty title="Play-by-play non disponibile" hint="ESPN non espone le azioni per questa partita." />
+              <Empty title="Play-by-play non disponibile" hint="EuroLeague non espone le azioni per questa partita." />
             </div>
           )}
         </Card>
@@ -362,9 +362,9 @@ function GameDetail({ detail }: { detail: NightDetail }) {
 
       <section className="mt-8">
         <SectionTitle
-          kicker="Highlights video"
-          title="Le giocate in movimento"
-          hint="Clip ESPN della partita. Il player parte solo quando lo apri e non scarica il video in anticipo."
+          kicker="Highlights"
+          title="Le giocate che hanno deciso la partita"
+          hint="Dunk, triple, stoppate e rubate ordinate per importanza, estratte dal play-by-play ufficiale."
         />
         {detail.videos.length ? (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -377,7 +377,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
                 <figcaption className="p-3">
                   <div className="text-[0.78rem] font-medium leading-snug text-white">{v.headline}</div>
                   <div className="mono mt-1 text-[0.58rem] text-fog">
-                    {v.duration ? `${Math.floor(v.duration / 60)}:${String(Math.round(v.duration % 60)).padStart(2, "0")}` : ""} · ESPN
+                    {v.duration ? `${Math.floor(v.duration / 60)}:${String(Math.round(v.duration % 60)).padStart(2, "0")}` : ""} · EuroLeague
                   </div>
                 </figcaption>
               </figure>
@@ -385,7 +385,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
           </div>
         ) : (
           <Callout tone="amber">
-            ESPN non espone clip video per questa partita. Le giocate salienti sono nel feed qui sotto.
+            Il feed pubblico non include clip video. Le giocate salienti sono nel play-by-play qui sotto.
           </Callout>
         )}
       </section>

@@ -1,7 +1,7 @@
-import type { TeamRef } from "./espn";
+import type { TeamRef } from "./euroleague";
 import type { PlayerIndexEntry } from "./player";
 
-/** Nicknames that do not appear in the ESPN team name. */
+/** Nicknames that do not appear in the EuroLeague team name. */
 const ALIASES: Record<string, string> = {
   dubs: "GS",
   sixers: "PHI",
