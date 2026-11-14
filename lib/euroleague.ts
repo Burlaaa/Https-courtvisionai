@@ -1410,3 +1410,63 @@ export async function getNews(limit = 8): Promise<NewsItem[]> {
     .filter((n) => n.headline && n.link)
     .slice(0, limit);
 }
+
+/* ---------------------------------------------------- tiri concessi -------- */
+
+export interface OpponentShooting {
+  fgPct: number;
+  threePct: number;
+  games: number;
+}
+
+const opponentShootingCache = new Map<string, { at: number; data: OpponentShooting }>();
+
+/**
+ * Percentuali al tiro concesse agli avversari, aggregate sui box score delle
+ * partite giocate. L'API della lega espone solo le statistiche proprie, quindi
+ * il dato difensivo va ricostruito dal lato avversario di ogni gara.
+ */
+export async function getOpponentShooting(teamId: string): Promise<OpponentShooting> {
+  const hit = opponentShootingCache.get(teamId);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.data;
+
+  const { games } = await normalizedSeason();
+  const played = games
+    .filter((g) => g.status.completed && (g.home.id === teamId || g.away.id === teamId))
+    .sort((a, b) => +new Date(b.date) - +new Date(a.date))
+    .slice(0, 24);
+
+  let fgm = 0;
+  let fga = 0;
+  let tpm = 0;
+  let tpa = 0;
+  let counted = 0;
+  let cursor = 0;
+
+  const workers = Array.from({ length: 5 }, async () => {
+    while (cursor < played.length) {
+      const game = played[cursor++];
+      const stats = await getGameStats(game.id, 3600);
+      if (!stats) continue;
+      // I totali di squadra stanno in `total`: `team` contiene solo segnaposto a zero.
+      const opponent = (game.home.id === teamId ? stats.road : stats.local)?.total ?? {};
+      const oppFga = num(opponent.fieldGoalsAttemptedTotal);
+      if (!oppFga) continue;
+      fgm += num(opponent.fieldGoalsMadeTotal);
+      fga += oppFga;
+      tpm += num(opponent.fieldGoalsMade3);
+      tpa += num(opponent.fieldGoalsAttempted3);
+      counted += 1;
+    }
+  });
+  await Promise.all(workers);
+
+  const data: OpponentShooting = {
+    fgPct: fga ? (fgm / fga) * 100 : 0,
+    threePct: tpa ? (tpm / tpa) * 100 : 0,
+    games: counted,
+  };
+  if (opponentShootingCache.size > 40) opponentShootingCache.clear();
+  opponentShootingCache.set(teamId, { at: Date.now(), data });
+  return data;
+}

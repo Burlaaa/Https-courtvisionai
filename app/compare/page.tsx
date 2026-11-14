@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLeagueTable } from "@/lib/league";
 import { getPlayerIndex, getPlayerProfile } from "@/lib/player";
-import { getStatLeaders, getTeamSchedule, parseResults } from "@/lib/euroleague";
+import { getOpponentShooting, getStatLeaders, getTeamSchedule, parseResults } from "@/lib/euroleague";
 import { ComparePicker, type CompareOption } from "@/components/compare-picker";
 import { CompareBars, CompareTrend } from "@/components/charts";
 import { Callout, Card, Chip, Empty, SectionTitle, Stat, TeamLogo } from "@/components/ui";
@@ -82,7 +82,12 @@ export default async function ComparePage({ searchParams }: SearchParams) {
       );
     }
 
-    const [schedule1, schedule2] = await Promise.all([getTeamSchedule(a), getTeamSchedule(b)]);
+    const [schedule1, schedule2, opp1, opp2] = await Promise.all([
+      getTeamSchedule(a),
+      getTeamSchedule(b),
+      getOpponentShooting(a),
+      getOpponentShooting(b),
+    ]);
     const results1 = parseResults(schedule1, a, 8).reverse();
     const results2 = parseResults(schedule2, b, 8).reverse();
 
@@ -110,6 +115,8 @@ export default async function ComparePage({ searchParams }: SearchParams) {
     const defense: Metric[] = [
       { label: "Defensive rating", a: m1.defRtg, b: m2.defRtg, format: one, higherBetter: false },
       { label: "Punti subiti", a: m1.pa, b: m2.pa, format: one, higherBetter: false },
+      { label: "FG% concesso", a: opp1.fgPct, b: opp2.fgPct, format: pct, higherBetter: false },
+      { label: "3P% concesso", a: opp1.threePct, b: opp2.threePct, format: pct, higherBetter: false },
       { label: "Palle rubate", a: m1.steals, b: m2.steals, format: one, higherBetter: true },
       { label: "Stoppate", a: m1.blocks, b: m2.blocks, format: one, higherBetter: true },
       { label: "Pressione (STL+BLK)", a: m1.steals + m1.blocks, b: m2.steals + m2.blocks, format: one, higherBetter: true },
@@ -206,8 +213,8 @@ export default async function ComparePage({ searchParams }: SearchParams) {
                 nameB={m2.team.shortName}
               />
               <div className="mt-4 border-t border-white/5 pt-3 text-[0.6rem] leading-relaxed text-white/30">
-                DRtg e punti subiti più bassi sono migliori, come i falli. Rubate, stoppate e rimbalzi difensivi misurano
-                l&apos;attività difensiva, non la qualità del possesso avversario.
+                DRtg, punti subiti e percentuali concesse più basse sono migliori, come i falli. FG% e 3P% concessi sono
+                calcolati sui box score di tutte le gare giocate: dicono quanto tira bene chi affronta questa difesa.
               </div>
             </Card>
           </div>
