@@ -18,7 +18,7 @@ const absolute = (at: number) =>
 
 /**
  * Keeps an open tab in sync with the day's slate, odds, injuries and news.
- * Server pages are dynamic, so router.refresh() re-runs the whole data pipeline.
+ * Server pages are revalidated, so router.refresh() re-runs the data pipeline.
  */
 export function LiveBadge({ intervalMs = 60_000 }: { intervalMs?: number }) {
   const router = useRouter();
@@ -47,18 +47,7 @@ export function LiveBadge({ intervalMs = 60_000 }: { intervalMs?: number }) {
       if (document.visibilityState === "visible") refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
-    useEffect(() => {
-    const id = setInterval(() => setTick(Date.now()), 30_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const label = busy
-    ? "sync…"
-    : lastSyncAt
-      ? `sync ${freshness(lastSyncAt, tick)}`
-      : "live";
-
-  return () => {
+    return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
       if (settle.current) clearTimeout(settle.current);
