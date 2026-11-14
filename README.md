@@ -9,7 +9,12 @@ Serve **Node.js 20 o superiore** (LTS da [nodejs.org](https://nodejs.org)). Il s
 dell'EuroLeague, quindi il PC deve avere la connessione attiva.
 
 **Windows** — doppio click su `avvia.bat`. Installa le dipendenze al primo avvio, compila e apre
-`http://127.0.0.1:3000`.
+`http://127.0.0.1:3000` (usa `127.0.0.1`, non `localhost`: su Windows `localhost` può risolvere su IPv6, dove il
+server non ascolta, e il browser mostra una pagina di errore anche se il server è attivo).
+
+Se Chrome mostra "This page couldn't load" mentre la finestra nera dice `Ready`, prova `http://127.0.0.1:3000`,
+poi un altro browser (Edge/Firefox) e infine disattiva in Chrome *Impostazioni → Privacy e sicurezza → Sicurezza →
+Usa sempre connessioni sicure*, che a volte forza `https://` su un server locale solo `http`.
 
 **macOS / Linux**
 

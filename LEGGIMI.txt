@@ -20,11 +20,19 @@ CourtVision AI - come farlo funzionare sul tuo PC (Windows)
    Chiudi la finestra nera (oppure premi Ctrl+C dentro la finestra).
 
 Se il browser non si apre da solo, aprilo tu e scrivi: http://127.0.0.1:3000
+Scrivi 127.0.0.1 e non "localhost": su Windows "localhost" a volte punta a un
+indirizzo IPv6 dove il sito non risponde.
 
 Problemi comuni
 - "Node.js non trovato": Node non e' installato (punto 1) o va riavviato il PC.
 - La pagina non carica subito: aspetta 10 secondi e ricarica (F5).
 - "Porta 3000 occupata": chiudi le altre finestre nere e riprova.
+- Chrome dice "This page couldn't load" ma la finestra nera dice "Ready":
+  1) prova con http://127.0.0.1:3000 invece di http://localhost:3000;
+  2) se non basta, apri Edge e incolla http://127.0.0.1:3000;
+  3) in Chrome, Impostazioni -> Privacy e sicurezza -> Sicurezza, disattiva
+     "Usa sempre connessioni sicure" (Chrome a volte forza https su localhost
+     e il sito locale parla solo http).
 - Dopo aver aggiornato il progetto: apri la cartella e cancella la cartella
   ".next", poi rilancia avvia.bat (ricompila la versione nuova).
 
