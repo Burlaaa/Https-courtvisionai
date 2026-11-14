@@ -28,7 +28,7 @@ export function PickCard({ pick, compact = false }: { pick: Pick; compact?: bool
           <Chip tone={ratingTone(pick.rating)}>{pick.rating}</Chip>
           <span className="text-[0.65rem] uppercase tracking-wider text-fog">{KIND_LABEL[pick.kind]}</span>
         </div>
-        <Link href={`/game/${pick.gameId}`} className="mono text-[0.68rem] text-white/45 hover:text-lime">
+        <Link href={`/nba/game/${pick.gameId}`} className="mono text-[0.68rem] text-white/45 hover:text-lime">
           {pick.gameLabel} ↗
         </Link>
       </div>

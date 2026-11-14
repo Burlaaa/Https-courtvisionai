@@ -74,7 +74,7 @@ export default async function BuilderPage() {
         <Chip tone="cyan">quote europee</Chip>
         <Chip tone="neutral">max 4 giocate</Chip>
         <Chip tone="neutral">una per partita</Chip>
-        <Link href="/market" className="ml-auto text-[0.68rem] text-white/45 hover:text-lime">
+        <Link href="/nba/market" className="ml-auto text-[0.68rem] text-white/45 hover:text-lime">
           ← Torna al value board
         </Link>
       </div>

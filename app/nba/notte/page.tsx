@@ -28,7 +28,7 @@ export default async function NightPage({ searchParams }: Props) {
   return (
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/" className="text-[0.72rem] text-fog hover:text-lime">
+        <Link href="/nba" className="text-[0.72rem] text-fog hover:text-lime">
           ← Dashboard
         </Link>
         <span className="mono text-[0.6rem] text-white/25">Dati ESPN · aggiornato on-demand</span>
@@ -55,7 +55,7 @@ export default async function NightPage({ searchParams }: Props) {
             hint="Nelle ultime cinque notti il feed non ha finali: il calendario è vuoto o la palla a due non è ancora caduta."
           />
           <div className="mt-4 text-center">
-            <Link href="/" className="btn">
+            <Link href="/nba" className="btn">
               Torna alla dashboard
             </Link>
           </div>
@@ -74,7 +74,7 @@ export default async function NightPage({ searchParams }: Props) {
                 return (
                   <Link
                     key={g.id}
-                    href={`/notte?game=${g.id}`}
+                    href={`/nba/notte?game=${g.id}`}
                     className={cn(
                       "card relative overflow-hidden p-4 transition hover:border-white/20",
                       active && "border-lime/40 ring-1 ring-lime/20",
@@ -106,7 +106,7 @@ export default async function NightPage({ searchParams }: Props) {
             <div className="mt-8">
               <Callout tone="amber">
                 Il riepilogo di questa partita non è disponibile in questo momento. Puoi riprovare tra poco o aprire il{" "}
-                <Link href={selected ? `/game/${selected.id}` : "/"} className="text-lime underline">
+                <Link href={selected ? `/nba/game/${selected.id}` : "/"} className="text-lime underline">
                   dossier completo
                 </Link>
                 .
@@ -158,7 +158,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
             </span>
             {detail.venue && <span className="hidden text-white/35 sm:inline">· {detail.venue}</span>}
           </div>
-          <Link href={`/game/${game.id}`} className="text-[0.66rem] text-lime/80 hover:text-lime">
+          <Link href={`/nba/game/${game.id}`} className="text-[0.66rem] text-lime/80 hover:text-lime">
             Dossier completo →
           </Link>
         </div>
@@ -292,7 +292,7 @@ function GameDetail({ detail }: { detail: NightDetail }) {
                     <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
                       <TeamLogo src={p.headshot} alt={p.name} size={28} />
                       <Link
-                        href={`/player/${p.id}`}
+                        href={`/nba/player/${p.id}`}
                         className="min-w-0 flex-1 truncate text-[0.78rem] font-medium text-white transition hover:text-lime"
                       >
                         {p.name}
@@ -426,12 +426,12 @@ function ResultRow({ team, winner }: { team: Game["away"]; winner: boolean }) {
 function FinalTeam({ team, label, align }: { team: Game["home"]; label: string; align: "left" | "right" }) {
   return (
     <div className={cn("flex items-center gap-3", align === "right" && "sm:flex-row-reverse sm:text-right")}>
-      <Link href={`/team/${team.id}`} className="shrink-0">
+      <Link href={`/nba/team/${team.id}`} className="shrink-0">
         <TeamLogo src={team.logo} alt={team.abbr} size={52} />
       </Link>
       <div className="min-w-0">
         <div className="label">{label}</div>
-        <Link href={`/team/${team.id}`} className="text-lg font-bold leading-tight text-white transition hover:text-lime">
+        <Link href={`/nba/team/${team.id}`} className="text-lg font-bold leading-tight text-white transition hover:text-lime">
           {team.shortName}
         </Link>
         <div className="mono text-[0.62rem] text-fog">{team.records.overall ?? "—"}</div>

@@ -66,7 +66,7 @@ export default async function MarketPage() {
           title="Le linee più sicure del tabellone"
           hint="Una selezione per partita, solo con probabilità di modello tra 75% e 84%, almeno 5 gare e nessun infortunio aperto. Proiezione, probabilità e verdetto condizionato sono stime: PRA = punti + rimbalzi + assist. Non sono quote del book."
           right={
-            <Link href="/builder" className="btn text-[0.75rem]">
+            <Link href="/nba/builder" className="btn text-[0.75rem]">
               Crea la tua bet →
             </Link>
           }
@@ -108,7 +108,7 @@ export default async function MarketPage() {
                 {analysis.picks.map((p, i) => (
                   <tr key={`${p.gameId}-${p.label}-${i}`} className="transition hover:bg-white/[0.02]">
                     <td className="px-4 py-3">
-                      <Link href={`/game/${p.gameId}`} className="mono text-[0.72rem] text-white/80 hover:text-lime">
+                      <Link href={`/nba/game/${p.gameId}`} className="mono text-[0.72rem] text-white/80 hover:text-lime">
                         {p.gameLabel}
                       </Link>
                       <div className="text-[0.58rem] text-white/25">{p.provider}</div>
@@ -197,7 +197,7 @@ export default async function MarketPage() {
                 ) : (
                   <span className="text-[0.66rem] text-white/35">Nessun edge su questa partita</span>
                 )}
-                <Link href={`/game/${game.id}`} className="mt-2 inline-block text-[0.65rem] text-white/45 hover:text-lime">
+                <Link href={`/nba/game/${game.id}`} className="mt-2 inline-block text-[0.65rem] text-white/45 hover:text-lime">
                   Apri il dossier completo →
                 </Link>
               </div>
@@ -241,7 +241,7 @@ export default async function MarketPage() {
           title="Dati tracciabili, quote europee e tipster"
           hint="Le fonti esterne sono link di approfondimento: non alimentano il modello. Le quote sono sempre decimali."
           right={
-            <Link href="/fonti" className="btn text-[0.72rem]">
+            <Link href="/nba/fonti" className="btn text-[0.72rem]">
               Tutte le fonti →
             </Link>
           }

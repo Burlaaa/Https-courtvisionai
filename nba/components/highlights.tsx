@@ -46,7 +46,7 @@ export function HighlightsFeed({
           </div>
           {gameId && (
             <Link
-              href={`/game/${gameId}`}
+              href={`/nba/game/${gameId}`}
               className="shrink-0 self-center text-[0.55rem] text-white/25 transition hover:text-lime"
             >
               ↗

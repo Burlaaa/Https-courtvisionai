@@ -54,11 +54,11 @@ export default async function PlayerPage({ params }: Params) {
   return (
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-6">
       <div className="flex items-center justify-between">
-        <Link href="/players" className="text-[0.72rem] text-fog hover:text-lime">
+        <Link href="/nba/players" className="text-[0.72rem] text-fog hover:text-lime">
           ← Tutti i giocatori
         </Link>
         {profile.teamId && (
-          <Link href={`/team/${profile.teamId}`} className="text-[0.72rem] text-fog hover:text-lime">
+          <Link href={`/nba/team/${profile.teamId}`} className="text-[0.72rem] text-fog hover:text-lime">
             Dossier squadra →
           </Link>
         )}
@@ -95,7 +95,7 @@ export default async function PlayerPage({ params }: Params) {
           </div>
           {profile.teamId && (
             <Link
-              href={`/team/${profile.teamId}`}
+              href={`/nba/team/${profile.teamId}`}
               className="ml-auto hidden items-center gap-2 rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2 transition hover:border-lime/25 sm:flex"
             >
               <TeamLogo src={profile.teamLogo} alt={profile.teamAbbr ?? "team"} size={30} />

@@ -14,7 +14,7 @@ export default function OfflinePage() {
           CourtVision ha bisogno di rete per leggere partite, quote e notizie aggiornate. Riprova quando la connessione
           torna disponibile.
         </p>
-        <Link href="/" className="btn btn-primary mt-6">
+        <Link href="/nba" className="btn btn-primary mt-6">
           Riprova
         </Link>
       </div>

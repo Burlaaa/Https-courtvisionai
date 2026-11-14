@@ -60,7 +60,7 @@ export default async function GamePage({ params }: Params) {
   return (
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-6">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/" className="text-[0.72rem] text-fog hover:text-lime">
+        <Link href="/nba" className="text-[0.72rem] text-fog hover:text-lime">
           ← Dashboard
         </Link>
         <span className="mono text-[0.62rem] text-white/25">{analysis.sourceNote}</span>
@@ -307,7 +307,7 @@ export default async function GamePage({ params }: Params) {
             title="Le linee più probabili di questa partita"
             hint="Solo prop con probabilità di modello tra 75% e 84%, almeno 5 gare e nessun infortunio aperto. La proiezione è la media attesa; il verdetto dice sopra quale quota la bet ha senso. PRA = punti + rimbalzi + assist."
             right={
-              <Link href="/builder" className="btn text-[0.75rem]">
+              <Link href="/nba/builder" className="btn text-[0.75rem]">
                 Crea la tua bet →
               </Link>
             }
@@ -353,7 +353,7 @@ function TeamBlock({
 }) {
   return (
     <div className={`flex items-center gap-3 ${align === "right" ? "sm:flex-row-reverse sm:text-right" : ""}`}>
-      <Link href={`/team/${team.id}`} className="flex items-center gap-3 rounded-xl transition hover:opacity-85">
+      <Link href={`/nba/team/${team.id}`} className="flex items-center gap-3 rounded-xl transition hover:opacity-85">
         <TeamLogo src={team.logo} alt={team.abbr} size={54} />
         <div>
           <div className="label">{label}</div>

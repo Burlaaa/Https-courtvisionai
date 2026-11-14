@@ -94,10 +94,10 @@ export default async function TeamPage({ params }: Params) {
   return (
     <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-6">
       <div className="flex items-center justify-between">
-        <Link href="/teams" className="text-[0.72rem] text-fog hover:text-lime">
+        <Link href="/nba/teams" className="text-[0.72rem] text-fog hover:text-lime">
           ← Tutte le squadre
         </Link>
-        <Link href="/insights" className="text-[0.72rem] text-fog hover:text-lime">
+        <Link href="/nba/insights" className="text-[0.72rem] text-fog hover:text-lime">
           Insights di lega →
         </Link>
       </div>
@@ -256,7 +256,7 @@ export default async function TeamPage({ params }: Params) {
             {results.length ? (
               <div className="divide-y divide-white/5">
                 {results.map((r) => (
-                  <Link key={r.gameId} href={`/game/${r.gameId}`} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-white/[0.03]">
+                  <Link key={r.gameId} href={`/nba/game/${r.gameId}`} className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-white/[0.03]">
                     <Chip tone={r.won ? "mint" : "rose"}>{r.won ? "V" : "P"}</Chip>
                     <TeamLogo src={r.opponent.logo} alt={r.opponent.abbr} size={18} />
                     <span className="text-[0.72rem] text-white/70">
@@ -296,7 +296,7 @@ export default async function TeamPage({ params }: Params) {
             {rosterStats.map((p) => (
               <Link
                 key={p.id}
-                href={`/player/${p.id}`}
+                href={`/nba/player/${p.id}`}
                 className="grid grid-cols-[1.6fr_0.7fr_0.6fr_1.2fr_0.8fr] items-center gap-2 px-4 py-2.5 transition hover:bg-white/[0.03]"
               >
                 <div className="flex min-w-0 items-center gap-2">

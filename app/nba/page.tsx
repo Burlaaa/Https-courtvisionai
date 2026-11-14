@@ -67,16 +67,16 @@ export default async function HomePage() {
               <Stat label="Infermeria" value={notableInjuries.length} sub="fuori o in dubbio" />
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              <Link href="/analyst" className="btn btn-primary">
+              <Link href="/nba/analyst" className="btn btn-primary">
                 Parla con l&apos;analista
               </Link>
-              <Link href="/market" className="btn">
+              <Link href="/nba/market" className="btn">
                 Value board completo
               </Link>
-              <Link href="/builder" className="btn">
+              <Link href="/nba/builder" className="btn">
                 Crea la tua bet
               </Link>
-              <Link href="/notte" className="btn">
+              <Link href="/nba/notte" className="btn">
                 Risultati della notte
               </Link>
             </div>
@@ -127,7 +127,7 @@ export default async function HomePage() {
           title="Le linee dove il modello vede vantaggio"
           hint="Una selezione per partita, ordinate per valore atteso. Se l'EV è sotto il 2% non c'è edge reale."
           right={
-            <Link href="/market" className="btn text-[0.75rem]">
+            <Link href="/nba/market" className="btn text-[0.75rem]">
               Tutte le quote →
             </Link>
           }
@@ -150,7 +150,7 @@ export default async function HomePage() {
             title="Le prop più sicure"
             hint="Proiezione, probabilità e verdetto condizionato. Sono stime del modello, non quote del book: solo linee tra 75% e 84% su almeno 5 gare. PRA = punti + rimbalzi + assist."
             right={
-              <Link href="/market" className="btn text-[0.75rem]">
+              <Link href="/nba/market" className="btn text-[0.75rem]">
                 Tutte le prop →
               </Link>
             }

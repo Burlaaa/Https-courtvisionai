@@ -426,7 +426,7 @@ export function ContractsPanel({ analysis }: { analysis: GameAnalysis }) {
         {analysis.contracts.map((c) => (
           <Link
             key={`${c.teamAbbr}-${c.id}`}
-            href={`/player/${c.id}`}
+            href={`/nba/player/${c.id}`}
             className="grid grid-cols-2 gap-2 px-4 py-2.5 transition hover:bg-white/[0.03] sm:grid-cols-[2fr_0.6fr_0.7fr_0.9fr_0.7fr_1fr] sm:items-center"
           >
             <div className="flex items-center gap-2">

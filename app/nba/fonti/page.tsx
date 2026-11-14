@@ -151,10 +151,10 @@ export default function SourcesPage() {
       </section>
 
       <div className="mt-8 flex flex-wrap gap-2">
-        <Link href="/market" className="btn">
+        <Link href="/nba/market" className="btn">
           Value board →
         </Link>
-        <Link href="/analyst" className="btn">
+        <Link href="/nba/analyst" className="btn">
           Analista AI →
         </Link>
       </div>

@@ -18,7 +18,7 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/8 bg-[#050b18]/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-5">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+        <Link href="/nba" className="flex shrink-0 items-center gap-2.5">
           <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-lime text-[#0a0d06]">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M3 4v16M21 4v16M3 12h18" strokeLinecap="round" />

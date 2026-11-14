@@ -25,7 +25,7 @@ export function GameCard({
   const homeProj = projection ? projection.homeProb : 0.5;
 
   return (
-    <Link href={`/game/${game.id}`} className="group block">
+    <Link href={`/nba/game/${game.id}`} className="group block">
       <div className="card relative h-full overflow-hidden p-4 transition-colors group-hover:border-lime/35">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-[0.68rem] text-fog">

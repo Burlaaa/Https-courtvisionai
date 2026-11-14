@@ -22,7 +22,7 @@ function LeaderList({
   return (
     <div className="space-y-1.5">
       {rows.map((r, i) => (
-        <Link key={r.teamId} href={`/team/${r.teamId}`} className="flex items-center gap-2 text-[0.72rem] transition hover:text-lime">
+        <Link key={r.teamId} href={`/nba/team/${r.teamId}`} className="flex items-center gap-2 text-[0.72rem] transition hover:text-lime">
           <span className="mono w-3 text-[0.55rem] text-white/25">{i + 1}</span>
           <TeamLogo src={r.logo} alt={r.abbr} size={16} />
           <span className="min-w-0 flex-1 truncate text-white/65">{r.name}</span>
@@ -100,13 +100,13 @@ export default async function InsightsPage() {
               <div className="label">Top Performance Index</div>
               <p className="mt-1 text-[0.68rem] text-white/40">Le squadre più complete secondo i percentili di lega.</p>
             </div>
-            <Link href="/teams" className="text-[0.62rem] text-lime/80 hover:text-lime">
+            <Link href="/nba/teams" className="text-[0.62rem] text-lime/80 hover:text-lime">
               classifica →
             </Link>
           </div>
           <div className="mt-3 space-y-2">
             {bestTeams.map((t, i) => (
-              <Link key={t.team.id} href={`/team/${t.team.id}`} className="flex items-center gap-2.5 rounded-lg px-1 py-1 transition hover:bg-white/[0.03]">
+              <Link key={t.team.id} href={`/nba/team/${t.team.id}`} className="flex items-center gap-2.5 rounded-lg px-1 py-1 transition hover:bg-white/[0.03]">
                 <span className="mono w-3 text-[0.6rem] text-white/25">{i + 1}</span>
                 <TeamLogo src={t.team.logo} alt={t.team.abbr} size={22} />
                 <div className="min-w-0 flex-1">
@@ -193,7 +193,7 @@ export default async function InsightsPage() {
           <div className="mt-2 space-y-1.5">
             {hotStreaks.length ? (
               hotStreaks.map((t) => (
-                <Link key={t.team.id} href={`/team/${t.team.id}`} className="flex items-center gap-2 text-[0.72rem]">
+                <Link key={t.team.id} href={`/nba/team/${t.team.id}`} className="flex items-center gap-2 text-[0.72rem]">
                   <TeamLogo src={t.team.logo} alt={t.team.abbr} size={16} />
                   <span className="flex-1 truncate text-white/65">{t.team.shortName}</span>
                   <Chip tone="mint">{t.season.streak}</Chip>
@@ -209,7 +209,7 @@ export default async function InsightsPage() {
           <div className="mt-2 space-y-1.5">
             {coldStreaks.length ? (
               coldStreaks.map((t) => (
-                <Link key={t.team.id} href={`/team/${t.team.id}`} className="flex items-center gap-2 text-[0.72rem]">
+                <Link key={t.team.id} href={`/nba/team/${t.team.id}`} className="flex items-center gap-2 text-[0.72rem]">
                   <TeamLogo src={t.team.logo} alt={t.team.abbr} size={16} />
                   <span className="flex-1 truncate text-white/65">{t.team.shortName}</span>
                   <Chip tone="rose">{t.season.streak}</Chip>
@@ -225,7 +225,7 @@ export default async function InsightsPage() {
           <div className="mt-2 space-y-1.5">
             {mostInjured.length ? (
               mostInjured.map((t) => (
-                <Link key={t.teamId} href={`/team/${t.teamId}`} className="flex items-center gap-2 text-[0.72rem]">
+                <Link key={t.teamId} href={`/nba/team/${t.teamId}`} className="flex items-center gap-2 text-[0.72rem]">
                   <TeamLogo src={t.logo} alt={t.abbr} size={16} />
                   <span className="flex-1 truncate text-white/65">{t.name}</span>
                   <span className="mono text-rose">{t.value} out</span>
@@ -244,7 +244,7 @@ export default async function InsightsPage() {
           title={`Dove il modello si discosta di più (${slate.label.toLowerCase()})`}
           hint="Le giocate con il valore atteso più alto: qui il prezzo del book è più generoso della probabilità stimata."
           right={
-            <Link href="/market" className="btn text-[0.72rem]">
+            <Link href="/nba/market" className="btn text-[0.72rem]">
               Value board →
             </Link>
           }
@@ -252,7 +252,7 @@ export default async function InsightsPage() {
         <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-5">
           {marketEdges.length ? (
             marketEdges.map((p) => (
-              <Link key={`${p.gameId}-${p.label}`} href={`/game/${p.gameId}`} className="group">
+              <Link key={`${p.gameId}-${p.label}`} href={`/nba/game/${p.gameId}`} className="group">
                 <Card className="h-full transition group-hover:border-lime/30">
                   <div className="flex items-center justify-between">
                     <Chip tone={p.rating === "Forte" ? "lime" : "cyan"}>{p.rating}</Chip>

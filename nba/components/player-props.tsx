@@ -27,7 +27,7 @@ export function PlayerPerformanceCard({
           <Chip tone={ratingTone(item.rating)}>{item.rating}</Chip>
           <Chip tone="neutral">{item.metricLabel}</Chip>
         </div>
-        <Link href={`/game/${item.gameId}`} className="mono text-[0.66rem] text-white/45 hover:text-lime">
+        <Link href={`/nba/game/${item.gameId}`} className="mono text-[0.66rem] text-white/45 hover:text-lime">
           {item.gameLabel} ↗
         </Link>
       </div>
@@ -36,7 +36,7 @@ export function PlayerPerformanceCard({
         <TeamLogo src={item.headshot} alt={item.playerName} size={40} />
         <div className="min-w-0">
           <Link
-            href={`/player/${item.playerId}`}
+            href={`/nba/player/${item.playerId}`}
             className="block truncate text-[1rem] font-semibold leading-tight text-white hover:text-lime"
           >
             {item.playerName}

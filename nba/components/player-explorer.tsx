@@ -86,7 +86,7 @@ export function PlayerExplorer({ players }: { players: PlayerIndexEntry[] }) {
             {shown.map((p) => (
               <tr key={p.id} className="transition hover:bg-white/[0.02]">
                 <td className="px-2 py-2">
-                  <Link href={`/player/${p.id}`} className="flex items-center gap-2">
+                  <Link href={`/nba/player/${p.id}`} className="flex items-center gap-2">
                     <TeamLogo src={p.headshot} alt={p.name} size={24} />
                     <span className="text-[0.78rem] font-medium text-white hover:text-lime">{p.name}</span>
                   </Link>

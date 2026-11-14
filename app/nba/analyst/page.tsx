@@ -148,7 +148,7 @@ export default async function AnalystPage({ searchParams }: Search) {
           <Card>
             <div className="flex items-center justify-between gap-2">
               <div className="label">Fonti &amp; quote</div>
-              <Link href="/fonti" className="text-[0.62rem] text-lime/80 hover:text-lime">
+              <Link href="/nba/fonti" className="text-[0.62rem] text-lime/80 hover:text-lime">
                 apri →
               </Link>
             </div>
@@ -161,7 +161,7 @@ export default async function AnalystPage({ searchParams }: Search) {
           <Card>
             <div className="flex items-center justify-between">
               <div className="label">Migliori value</div>
-              <Link href="/market" className="text-[0.62rem] text-lime/80 hover:text-lime">
+              <Link href="/nba/market" className="text-[0.62rem] text-lime/80 hover:text-lime">
                 tutti →
               </Link>
             </div>
@@ -170,7 +170,7 @@ export default async function AnalystPage({ searchParams }: Search) {
                 bestPicks.map((p) => (
                   <Link
                     key={`${p.gameId}-${p.label}`}
-                    href={`/game/${p.gameId}`}
+                    href={`/nba/game/${p.gameId}`}
                     className="block rounded-lg border border-white/6 bg-white/[0.02] px-2.5 py-2 transition hover:border-lime/25"
                   >
                     <div className="flex items-center justify-between gap-2">

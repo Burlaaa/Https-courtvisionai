@@ -34,7 +34,7 @@ export default async function PlayersPage() {
         <SectionTitle kicker="Top salari" title="I contratti più pesanti della lega" />
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {topPaid.map((p) => (
-            <Link key={p.id} href={`/player/${p.id}`} className="group">
+            <Link key={p.id} href={`/nba/player/${p.id}`} className="group">
               <Card className="h-full transition group-hover:border-lime/30" padded={false}>
                 <div className="flex items-center gap-2 p-3">
                   <TeamLogo src={p.headshot} alt={p.name} size={34} />

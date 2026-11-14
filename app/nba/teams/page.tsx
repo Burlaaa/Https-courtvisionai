@@ -29,7 +29,7 @@ export default async function TeamsPage() {
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {top.map((m, i) => (
-          <Link key={m.team.id} href={`/team/${m.team.id}`} className="group">
+          <Link key={m.team.id} href={`/nba/team/${m.team.id}`} className="group">
             <Card className="h-full transition group-hover:border-lime/30">
               <div className="flex items-center gap-2">
                 <span className="mono text-[0.62rem] text-white/25">#{i + 1}</span>
@@ -87,7 +87,7 @@ export default async function TeamsPage() {
                   <tr key={m.team.id} className="transition hover:bg-white/[0.02]">
                     <td className="mono px-4 py-2.5 text-[0.65rem] text-white/25">{i + 1}</td>
                     <td className="px-4 py-2.5">
-                      <Link href={`/team/${m.team.id}`} className="flex items-center gap-2">
+                      <Link href={`/nba/team/${m.team.id}`} className="flex items-center gap-2">
                         <TeamLogo src={m.team.logo} alt={m.team.abbr} size={20} />
                         <span className="text-[0.78rem] font-medium text-white hover:text-lime">{m.team.shortName}</span>
                       </Link>

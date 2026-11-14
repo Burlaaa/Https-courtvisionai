@@ -90,7 +90,7 @@ export function TeamNarrative({ team, report }: { team: TeamMetrics["team"]; rep
                 <div className="label">Giocatore migliore · PI</div>
                 <Chip tone="lime">{report.bestPlayer.pi}/100</Chip>
               </div>
-              <Link href={`/player/${report.bestPlayer.id}`} className="mt-3 flex items-center gap-3 rounded-xl transition hover:bg-white/[0.03]">
+              <Link href={`/nba/player/${report.bestPlayer.id}`} className="mt-3 flex items-center gap-3 rounded-xl transition hover:bg-white/[0.03]">
                 <TeamLogo src={report.bestPlayer.headshot} alt={report.bestPlayer.name} size={48} />
                 <div className="min-w-0">
                   <div className="truncate text-base font-semibold text-white">{report.bestPlayer.name}</div>
