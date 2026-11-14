@@ -1,0 +1,30 @@
+CourtVision AI - come farlo funzionare sul tuo PC (Windows)
+===========================================================
+
+1) Installa Node.js
+   Vai su https://nodejs.org e scarica la versione "LTS" (pulsante grande).
+   Installa con "Avanti" fino alla fine. Se l'hai appena installato, riavvia il PC.
+
+2) Scarica il progetto
+   Apri https://github.com/Burlaaa/Https-courtvisionai
+   Pulsante verde "Code" -> "Download ZIP".
+   Tasto destro sullo ZIP -> "Estrai tutto" (va bene sul Desktop).
+
+3) Avvia il sito
+   Entra nella cartella estratta e fai doppio click su "avvia.bat".
+   La prima volta compare una finestra nera che installa e compila: servono
+   1-3 minuti, non chiuderla. Poi si apre il browser su http://localhost:3000
+
+4) Per fermarlo
+   Chiudi la finestra nera (oppure premi Ctrl+C dentro la finestra).
+
+Se il browser non si apre da solo, aprilo tu e scrivi: http://localhost:3000
+
+Problemi comuni
+- "Node.js non trovato": Node non e' installato (punto 1) o va riavviato il PC.
+- La pagina non carica subito: aspetta 10 secondi e ricarica (F5).
+- "Porta 3000 occupata": chiudi le altre finestre nere e riprova.
+- Dopo aver aggiornato il progetto: apri la cartella e cancella la cartella
+  ".next", poi rilancia avvia.bat (ricompila la versione nuova).
+
+Serve la connessione a internet: i dati arrivano dalle API dell'EuroLeague.

@@ -19,7 +19,8 @@ if not exist .next (
   call npm run build || (echo Build fallita. & pause & exit /b 1)
 )
 
-start "" http://localhost:3000
-echo CourtVision AI su http://localhost:3000 - chiudi questa finestra per fermarlo.
+echo Avvio il server. Il browser si apre tra pochi secondi su http://localhost:3000
+start "CourtVision" /min cmd /c "timeout /t 8 >nul & explorer http://localhost:3000"
+echo Lascia aperta questa finestra: chiudendola il sito si ferma.
 call npm start
 pause
