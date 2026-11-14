@@ -21,7 +21,13 @@ export default async function TeamsPage() {
             palle perse e rimbalzi offensivi. Clicca una squadra per il dossier completo.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/compare?mode=teams"
+            className="rounded-full border border-lime/25 bg-lime/10 px-3 py-1.5 text-[0.72rem] font-semibold text-lime transition hover:border-lime/40"
+          >
+            Confronta squadre →
+          </Link>
           <Chip tone="lime">{teams.length} squadre</Chip>
           <Chip tone="neutral">aggiornato {new Date(table.generatedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</Chip>
         </div>

@@ -7,6 +7,7 @@ const links = [
   { href: "/notte", label: "Notte" },
   { href: "/teams", label: "Squadre" },
   { href: "/players", label: "Giocatori" },
+  { href: "/compare", label: "Confronta" },
   { href: "/insights", label: "Insights" },
   { href: "/market", label: "Mercato" },
   { href: "/builder", label: "Crea bet" },

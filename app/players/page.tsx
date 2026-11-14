@@ -23,10 +23,18 @@ export default async function PlayersPage() {
             Performance Index, la heat map personale e le giocate.
           </p>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <Stat label="Giocatori" value={players.length} />
-          <Stat label="Squadre" value={teams} />
-          <Stat label="Payroll lega" value={fmtSalary(totalPayroll)} tone="lime" />
+        <div className="flex flex-col items-end gap-2">
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="Giocatori" value={players.length} />
+            <Stat label="Squadre" value={teams} />
+            <Stat label="Payroll lega" value={fmtSalary(totalPayroll)} tone="lime" />
+          </div>
+          <Link
+            href="/compare?mode=players"
+            className="rounded-full border border-lime/25 bg-lime/10 px-3 py-1.5 text-[0.72rem] font-semibold text-lime transition hover:border-lime/40"
+          >
+            Confronta giocatori →
+          </Link>
         </div>
       </div>
 
