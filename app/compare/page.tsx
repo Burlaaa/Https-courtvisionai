@@ -88,11 +88,9 @@ export default async function ComparePage({ searchParams }: SearchParams) {
 
     const metrics: Metric[] = [
       { label: "Offensive rating", a: m1.offRtg, b: m2.offRtg, format: one, higherBetter: true },
-      { label: "Defensive rating", a: m1.defRtg, b: m2.defRtg, format: one, higherBetter: false },
       { label: "Net rating", a: m1.netRtg, b: m2.netRtg, format: one, higherBetter: true },
       { label: "Possessi a gara", a: m1.pace, b: m2.pace, format: one, higherBetter: true },
       { label: "Punti fatti", a: m1.pf, b: m2.pf, format: one, higherBetter: true },
-      { label: "Punti subiti", a: m1.pa, b: m2.pa, format: one, higherBetter: false },
       { label: "Rimbalzi", a: m1.rebounds, b: m2.rebounds, format: one, higherBetter: true },
       { label: "Assist", a: m1.assists, b: m2.assists, format: one, higherBetter: true },
       { label: "Palle perse %", a: m1.tovPct * 100, b: m2.tovPct * 100, format: pct, higherBetter: false },
@@ -100,17 +98,27 @@ export default async function ComparePage({ searchParams }: SearchParams) {
     ];
 
     const shooting: Metric[] = [
-      { label: "FG%", a: m1.fgPct, b: m2.fgPct, format: pct, higherBetter: true },
-      { label: "3P%", a: m1.threePct, b: m2.threePct, format: pct, higherBetter: true },
-      { label: "FT%", a: m1.ftPct, b: m2.ftPct, format: pct, higherBetter: true },
+      { label: "FG%", a: m1.fgPct * 100, b: m2.fgPct * 100, format: pct, higherBetter: true },
+      { label: "3P%", a: m1.threePct * 100, b: m2.threePct * 100, format: pct, higherBetter: true },
+      { label: "FT%", a: m1.ftPct * 100, b: m2.ftPct * 100, format: pct, higherBetter: true },
       { label: "eFG%", a: m1.efg * 100, b: m2.efg * 100, format: pct, higherBetter: true },
       { label: "TS%", a: m1.ts * 100, b: m2.ts * 100, format: pct, higherBetter: true },
       { label: "Tiri da 3 / tiri", a: m1.threeRate * 100, b: m2.threeRate * 100, format: pct, higherBetter: true },
       { label: "FT rate", a: m1.ftRate * 100, b: m2.ftRate * 100, format: pct, higherBetter: true },
     ];
 
-    const winsA = [...metrics, ...shooting].filter((m) => winner(m, "a")).length;
-    const total = metrics.length + shooting.length;
+    const defense: Metric[] = [
+      { label: "Defensive rating", a: m1.defRtg, b: m2.defRtg, format: one, higherBetter: false },
+      { label: "Punti subiti", a: m1.pa, b: m2.pa, format: one, higherBetter: false },
+      { label: "Palle rubate", a: m1.steals, b: m2.steals, format: one, higherBetter: true },
+      { label: "Stoppate", a: m1.blocks, b: m2.blocks, format: one, higherBetter: true },
+      { label: "Pressione (STL+BLK)", a: m1.steals + m1.blocks, b: m2.steals + m2.blocks, format: one, higherBetter: true },
+      { label: "Rimbalzi difensivi", a: m1.drb, b: m2.drb, format: one, higherBetter: true },
+      { label: "Falli", a: m1.fouls, b: m2.fouls, format: one, higherBetter: false },
+    ];
+
+    const winsA = [...metrics, ...shooting, ...defense].filter((m) => winner(m, "a")).length;
+    const total = metrics.length + shooting.length + defense.length;
 
     return (
       <main className="mx-auto max-w-[1400px] px-5 pb-10 pt-8">
@@ -121,8 +129,8 @@ export default async function ComparePage({ searchParams }: SearchParams) {
               {m1.team.shortName} <span className="text-white/25">vs</span> {m2.team.shortName}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/50">
-              Stesse metriche della scheda squadra, affiancate. Rating per 100 possessi, efficienza al tiro, ritmo, forma
-              recente e andamento delle ultime otto gare.
+              Stesse metriche della scheda squadra, affiancate: rating per 100 possessi, efficienza al tiro, difesa,
+              ritmo, forma recente e andamento delle ultime otto gare.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -169,7 +177,11 @@ export default async function ComparePage({ searchParams }: SearchParams) {
         </section>
 
         <section className="mt-8">
-          <SectionTitle kicker="Metriche" title="Produzione e ritmo" hint="Per DRtg e palle perse % un valore più basso è migliore." />
+          <SectionTitle
+            kicker="Metriche"
+            title="Produzione, tiro e difesa"
+            hint="Per DRtg, punti subiti, falli e palle perse % un valore più basso è migliore."
+          />
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CompareBars
@@ -185,6 +197,18 @@ export default async function ComparePage({ searchParams }: SearchParams) {
                 nameA={m1.team.shortName}
                 nameB={m2.team.shortName}
               />
+            </Card>
+            <Card>
+              <div className="label">Difesa</div>
+              <CompareBars
+                items={defense.map((m) => ({ label: m.label, a: m.a, b: m.b, format: m.format }))}
+                nameA={m1.team.shortName}
+                nameB={m2.team.shortName}
+              />
+              <div className="mt-4 border-t border-white/5 pt-3 text-[0.6rem] leading-relaxed text-white/30">
+                DRtg e punti subiti più bassi sono migliori, come i falli. Rubate, stoppate e rimbalzi difensivi misurano
+                l&apos;attività difensiva, non la qualità del possesso avversario.
+              </div>
             </Card>
           </div>
         </section>
@@ -234,8 +258,6 @@ export default async function ComparePage({ searchParams }: SearchParams) {
     { label: "Punti", a: s1?.pts ?? 0, b: s2?.pts ?? 0, higherBetter: true },
     { label: "Rimbalzi", a: s1?.reb ?? 0, b: s2?.reb ?? 0, higherBetter: true },
     { label: "Assist", a: s1?.ast ?? 0, b: s2?.ast ?? 0, higherBetter: true },
-    { label: "Rubate", a: s1?.stl ?? 0, b: s2?.stl ?? 0, higherBetter: true },
-    { label: "Stoppate", a: s1?.blk ?? 0, b: s2?.blk ?? 0, higherBetter: true },
     { label: "Palle perse", a: s1?.tov ?? 0, b: s2?.tov ?? 0, higherBetter: false },
     { label: "Minuti", a: s1?.min ?? 0, b: s2?.min ?? 0, higherBetter: true },
     { label: "Punti / 36′", a: s1 && s1.min > 0 ? (s1.pts / s1.min) * 36 : 0, b: s2 && s2.min > 0 ? (s2.pts / s2.min) * 36 : 0, higherBetter: true },
@@ -248,8 +270,15 @@ export default async function ComparePage({ searchParams }: SearchParams) {
     { label: "FT%", a: s1?.ftPct ?? 0, b: s2?.ftPct ?? 0, format: pct, higherBetter: true },
   ];
 
-  const winsA = [...metrics, ...shooting].filter((m) => winner(m, "a")).length;
-  const total = metrics.length + shooting.length;
+  const defense: Metric[] = [
+    { label: "Rubate", a: s1?.stl ?? 0, b: s2?.stl ?? 0, higherBetter: true },
+    { label: "Stoppate", a: s1?.blk ?? 0, b: s2?.blk ?? 0, higherBetter: true },
+    { label: "Rubate + stoppate", a: (s1?.stl ?? 0) + (s1?.blk ?? 0), b: (s2?.stl ?? 0) + (s2?.blk ?? 0), higherBetter: true },
+    { label: "Falli", a: s1?.pf ?? 0, b: s2?.pf ?? 0, higherBetter: false },
+  ];
+
+  const winsA = [...metrics, ...shooting, ...defense].filter((m) => winner(m, "a")).length;
+  const total = metrics.length + shooting.length + defense.length;
 
   const games1 = [...p1.games].slice(0, 8).reverse();
   const games2 = [...p2.games].slice(0, 8).reverse();
@@ -263,8 +292,8 @@ export default async function ComparePage({ searchParams }: SearchParams) {
             {p1.shortName} <span className="text-white/25">vs</span> {p2.shortName}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/50">
-            Stesse metriche della scheda giocatore, affiancate: produzione, efficienza al tiro, PI e andamento delle ultime
-            otto gare.
+            Stesse metriche della scheda giocatore, affiancate: produzione, efficienza al tiro, difesa, PI e andamento
+            delle ultime otto gare.
           </p>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -323,6 +352,17 @@ export default async function ComparePage({ searchParams }: SearchParams) {
             />
             <div className="mt-4 border-t border-white/5 pt-3 text-[0.6rem] leading-relaxed text-white/30">
               Percentuali di stagione dalla scheda EuroLeague. Con pochi tiri tentati le percentuali sono instabili.
+            </div>
+          </Card>
+          <Card>
+            <div className="label">Difesa</div>
+            <CompareBars
+              items={defense.map((m) => ({ label: m.label, a: m.a, b: m.b, format: m.format }))}
+              nameA={p1.shortName}
+              nameB={p2.shortName}
+            />
+            <div className="mt-4 border-t border-white/5 pt-3 text-[0.6rem] leading-relaxed text-white/30">
+              Rubate e stoppate dipendono anche da minuti e ruolo; i falli più bassi sono meglio.
             </div>
           </Card>
         </div>
