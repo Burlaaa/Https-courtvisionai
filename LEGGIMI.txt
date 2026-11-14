@@ -13,7 +13,8 @@ CourtVision AI - come farlo funzionare sul tuo PC (Windows)
 3) Avvia il sito
    Entra nella cartella estratta e fai doppio click su "avvia.bat".
    La prima volta compare una finestra nera che installa e compila: servono
-   1-3 minuti, non chiuderla. Poi si apre il browser su http://localhost:3000
+   1-3 minuti, non chiuderla. Il browser si apre da solo quando il sito e'
+   pronto, su http://localhost:3000
 
 4) Per fermarlo
    Chiudi la finestra nera (oppure premi Ctrl+C dentro la finestra).

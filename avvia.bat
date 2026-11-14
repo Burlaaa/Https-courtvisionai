@@ -9,6 +9,13 @@ if errorlevel 1 (
   exit /b 1
 )
 
+where npm >nul 2>nul
+if errorlevel 1 (
+  echo npm non trovato. Dopo aver installato Node.js riavvia il PC e riprova.
+  pause
+  exit /b 1
+)
+
 if not exist node_modules (
   echo Installo le dipendenze...
   call npm ci || (echo Installazione fallita. & pause & exit /b 1)
@@ -19,8 +26,8 @@ if not exist .next (
   call npm run build || (echo Build fallita. & pause & exit /b 1)
 )
 
-echo Avvio il server. Il browser si apre tra pochi secondi su http://localhost:3000
-start "CourtVision" /min cmd /c "timeout /t 8 >nul & explorer http://localhost:3000"
+echo Avvio il server. Il browser si aprira' da solo appena il sito risponde.
+start "" /b node apri-sito.js
 echo Lascia aperta questa finestra: chiudendola il sito si ferma.
 call npm start
 pause

@@ -11,5 +11,5 @@ NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 [ -d .next ] || { echo "Compilo il sito..."; npm run build; }
 
 echo "CourtVision AI su http://localhost:3000 (Ctrl+C per fermarlo)"
-( sleep 3; command -v open >/dev/null && open http://localhost:3000 || true ) &
+node apri-sito.js &
 exec npm start
