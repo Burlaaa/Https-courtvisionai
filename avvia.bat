@@ -26,7 +26,7 @@ if not exist .next (
   call npm run build || (echo Build fallita. & pause & exit /b 1)
 )
 
-echo Avvio il server. Il browser si aprira' da solo appena il sito risponde.
+echo Avvio il server. Il browser si aprira' da solo appena il sito risponde (http://127.0.0.1:3000).
 start "" /b node apri-sito.js
 echo Lascia aperta questa finestra: chiudendola il sito si ferma.
 call npm start

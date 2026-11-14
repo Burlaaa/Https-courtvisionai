@@ -6,7 +6,7 @@
 const http = require("node:http");
 const { exec } = require("node:child_process");
 
-const url = process.env.SITE_URL || "http://localhost:3000";
+const url = process.env.SITE_URL || "http://127.0.0.1:3000";
 const deadline = Date.now() + 5 * 60_000;
 
 const open = () => {

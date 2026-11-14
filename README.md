@@ -9,7 +9,7 @@ Serve **Node.js 20 o superiore** (LTS da [nodejs.org](https://nodejs.org)). Il s
 dell'EuroLeague, quindi il PC deve avere la connessione attiva.
 
 **Windows** — doppio click su `avvia.bat`. Installa le dipendenze al primo avvio, compila e apre
-`http://localhost:3000`.
+`http://127.0.0.1:3000`.
 
 **macOS / Linux**
 
@@ -22,7 +22,7 @@ dell'EuroLeague, quindi il PC deve avere la connessione attiva.
 ```bash
 npm ci        # solo la prima volta (o npm install)
 npm run build # solo quando il codice cambia
-npm start     # http://localhost:3000
+npm start     # http://127.0.0.1:3000
 ```
 
 Per modificare il codice usa `npm run dev` (stessa porta, ricarica a caldo, più lento: non è la modalità che
@@ -313,7 +313,7 @@ Per la produzione su Sites, imposta le chiavi in **Sites → Secrets**, non nel 
 ## Sviluppo
 
 ```bash
-npm run dev        # http://localhost:3000, ricarica a caldo
+npm run dev        # http://127.0.0.1:3000, ricarica a caldo
 npm run build      # build di produzione
 npm start          # serve la build di produzione
 npm run typecheck

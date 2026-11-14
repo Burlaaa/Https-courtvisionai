@@ -14,12 +14,12 @@ CourtVision AI - come farlo funzionare sul tuo PC (Windows)
    Entra nella cartella estratta e fai doppio click su "avvia.bat".
    La prima volta compare una finestra nera che installa e compila: servono
    1-3 minuti, non chiuderla. Il browser si apre da solo quando il sito e'
-   pronto, su http://localhost:3000
+   pronto, su http://127.0.0.1:3000
 
 4) Per fermarlo
    Chiudi la finestra nera (oppure premi Ctrl+C dentro la finestra).
 
-Se il browser non si apre da solo, aprilo tu e scrivi: http://localhost:3000
+Se il browser non si apre da solo, aprilo tu e scrivi: http://127.0.0.1:3000
 
 Problemi comuni
 - "Node.js non trovato": Node non e' installato (punto 1) o va riavviato il PC.
