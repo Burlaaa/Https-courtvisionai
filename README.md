@@ -343,3 +343,10 @@ dipendenza di charting.
 - La ricerca web è disponibile solo con `PERPLEXITY_API_KEY`: senza chiave l'analista usa il feed ESPN e dichiara il limite.
 - I modelli predefiniti sono configurabili; i nomi disponibili possono cambiare nel tempo. Verifica il modello attivo nella risposta (`provider` e `model`).
 - Le proiezioni sono stime, non garanzie. Gioco vietato ai minori di 18 anni.
+
+## Sito unico EuroLeague + NBA
+
+- `/` e le altre pagine di radice mostrano l'EuroLeague; l'NBA vive sotto `/nba` con il suo strato dati.
+- La casella **EuroLeague | NBA** nell'header cambia lega; l'NBA usa una palette blu.
+- `/quote-unite` mette in classifica unica le giocate delle due leghe: punteggio 0-100 = 60% probabilità + 40% valore della quota.
+- La dashboard dice quando la lega non gioca oggi e indica il prossimo turno.
