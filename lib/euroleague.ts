@@ -466,11 +466,24 @@ export async function getScoreboard(date?: string): Promise<Game[]> {
     .sort((a, b) => +new Date(a.date) - +new Date(b.date));
 }
 
+export interface Slate {
+  games: Game[];
+  date: string;
+  label: string;
+  /** Giorno di lega di oggi, anche quando non ci sono partite. */
+  todayDate: string;
+  todayGames: number;
+  isToday: boolean;
+}
+
 /** Primo slate con partite: oggi, poi i giorni a venire, ieri solo come ultima risorsa. */
-export async function getSlate(): Promise<{ games: Game[]; date: string; label: string }> {
+export async function getSlate(): Promise<Slate> {
+  const todayDate = leagueYmd(0);
+  let todayGames = 0;
   for (const offset of [0, 1, 2, 3, -1]) {
     const date = leagueYmd(offset);
     const games = await getScoreboard(date);
+    if (offset === 0) todayGames = games.length;
     if (games.length) {
       const firstTip = games[0]?.date ? +new Date(games[0].date) : NaN;
       const hoursAway = Number.isFinite(firstTip) ? (firstTip - Date.now()) / 3_600_000 : 99;
@@ -492,10 +505,10 @@ export async function getSlate(): Promise<{ games: Game[]; date: string; label: 
         month: "short",
         timeZone: "Europe/Rome",
       });
-      return { games, date, label: `${base} · ${dayLabel}` };
+      return { games, date, label: `${base} · ${dayLabel}`, todayDate, todayGames, isToday: offset === 0 };
     }
   }
-  return { games: [], date: leagueYmd(0), label: "Oggi" };
+  return { games: [], date: todayDate, label: "Oggi", todayDate, todayGames, isToday: true };
 }
 
 export async function getTeamSchedule(teamId: string): Promise<Game[]> {

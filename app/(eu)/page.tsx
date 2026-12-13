@@ -27,6 +27,20 @@ export default async function HomePage() {
     .sort((a, b) => b.prob - a.prob);
 
   const top = leans[0];
+  const nextRound =
+    slate.todayGames === 0 && slate.games.length
+      ? {
+          label: new Date(
+            Date.UTC(Number(slate.date.slice(0, 4)), Number(slate.date.slice(4, 6)) - 1, Number(slate.date.slice(6, 8)), 12),
+          ).toLocaleDateString("it-IT", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            timeZone: "Europe/Rome",
+          }),
+          count: slate.games.length,
+        }
+      : null;
   const table = Object.values(standings)
     .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99))
     .slice(0, 8);
@@ -46,6 +60,16 @@ export default async function HomePage() {
               <Chip tone="violet">10.000 simulazioni · quote eque</Chip>
               <Chip tone="neutral">{slate.label}</Chip>
             </div>
+            {slate.todayGames === 0 && (
+              <div className="mt-4">
+                <Callout tone="amber">
+                  <span className="font-semibold">Oggi la lega non gioca.</span>{" "}
+                  {nextRound
+                    ? `Prossimo turno: ${nextRound.label} · ${nextRound.count} partite.`
+                    : "Nessun turno in programma nel calendario."}
+                </Callout>
+              </div>
+            )}
             <h1 className="mt-5 max-w-[18ch] text-4xl font-bold leading-[1.02] tracking-tight text-white sm:text-5xl">
               Ogni numero, <span className="text-lime">prima</span> della palla a due.
             </h1>

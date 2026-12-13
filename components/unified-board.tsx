@@ -20,6 +20,15 @@ function LeagueChip({ league }: { league: LeagueId }) {
   return <Chip tone={league === "NBA" ? "cyan" : "lime"}>{league === "NBA" ? "NBA" : "EuroLeague"}</Chip>;
 }
 
+/** Punteggio 0-100: 60% probabilità, 40% valore della quota. */
+function ScoreBar({ score }: { score: number }) {
+  return (
+    <span className="block h-1 overflow-hidden rounded-full bg-white/8">
+      <span className="block h-full rounded-full bg-lime" style={{ width: `${Math.max(4, Math.min(100, score))}%` }} />
+    </span>
+  );
+}
+
 export function UnifiedBoardView({
   rows,
   basePath,
@@ -54,6 +63,13 @@ export function UnifiedBoardView({
         </span>
       </div>
 
+      <div className="mt-3 rounded-xl border border-white/10 bg-white/4 px-3.5 py-2.5 text-[0.66rem] leading-relaxed text-white/55">
+        <span className="font-semibold text-white/80">Come si ordina:</span> punteggio 0-100 ={" "}
+        <span className="text-lime">60% probabilità</span> + <span className="text-cyan">40% valore della quota</span>.
+        Il valore è probabilità × quota − 1, cioè quanto la quota batte la quota equa (1/probabilità): vale 0 per
+        l&apos;EuroLeague, che non pubblica prezzi, e cresce quando il book paga più del giusto.
+      </div>
+
       {rows.length === 0 ? (
         <Card className="mt-4">
           <Empty
@@ -63,20 +79,20 @@ export function UnifiedBoardView({
         </Card>
       ) : (
         <div className="mt-3 overflow-hidden rounded-2xl border border-white/8">
-          <div className="hidden grid-cols-[2.2rem_1fr_1.1fr_4.5rem_4.5rem_4.5rem] gap-2 border-b border-white/8 bg-white/3 px-3 py-2 text-[0.58rem] uppercase tracking-[0.12em] text-white/40 lg:grid">
+          <div className="hidden grid-cols-[2.2rem_1fr_1fr_4.2rem_4.2rem_7rem] gap-2 border-b border-white/8 bg-white/3 px-3 py-2 text-[0.58rem] uppercase tracking-[0.12em] text-white/40 lg:grid">
             <span>#</span>
             <span>Partita e giocata</span>
             <span>Mercato</span>
             <span className="text-right">Prob.</span>
             <span className="text-right">Quota</span>
-            <span className="text-right">Conf.</span>
+            <span className="text-right">Punteggio</span>
           </div>
 
           {rows.map((row, i) => (
             <Link
               key={row.id}
               href={row.href}
-              className="grid grid-cols-[1.8rem_1fr] items-center gap-2 border-b border-white/6 px-3 py-2.5 transition last:border-0 hover:bg-white/4 lg:grid-cols-[2.2rem_1fr_1.1fr_4.5rem_4.5rem_4.5rem]"
+              className="grid grid-cols-[1.8rem_1fr_4.4rem] items-center gap-2 border-b border-white/6 px-3 py-2.5 transition last:border-0 hover:bg-white/4 lg:grid-cols-[2.2rem_1fr_1fr_4.2rem_4.2rem_7rem]"
             >
               <span className={`mono text-[0.85rem] font-bold ${i < 3 ? "text-lime" : "text-white/40"}`}>{i + 1}</span>
 
@@ -92,10 +108,9 @@ export function UnifiedBoardView({
                   <span className="mono text-[0.7rem] text-white/70">
                     {row.odds.toFixed(2)} {row.oddsKind === "book" ? "book" : "equa"}
                   </span>
-                  {row.edge !== null && row.edge > 0 && (
-                    <span className="mono text-[0.62rem] text-mint">+{pct(row.edge)}</span>
-                  )}
-                  <span className="mono text-[0.62rem] text-white/35">conf. {row.confidence}</span>
+                  <span className={`mono text-[0.62rem] ${row.ev > 0.005 ? "text-mint" : "text-white/35"}`}>
+                    valore {row.ev > 0.005 ? `+${pct(row.ev)}` : "equo"}
+                  </span>
                 </div>
               </div>
 
@@ -118,16 +133,17 @@ export function UnifiedBoardView({
                 <span className="block text-[0.52rem] uppercase tracking-wide text-white/30">
                   {row.oddsKind === "book" ? "book" : "equa"}
                 </span>
-                {row.edge !== null && row.edge > 0 && (
-                  <span className="mono block text-[0.55rem] text-mint">+{pct(row.edge)} EV</span>
-                )}
+                <span className={`mono block text-[0.55rem] ${row.ev > 0.005 ? "text-mint" : "text-white/30"}`}>
+                  {row.ev > 0.005 ? `+${pct(row.ev)} valore` : "valore 0"}
+                </span>
               </span>
 
-              <span className="hidden text-right lg:block">
-                <span className="mono block text-[0.8rem] text-white/70">{row.confidence}</span>
-                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/8">
-                  <span className="block h-full rounded-full bg-lime" style={{ width: `${row.confidence}%` }} />
+              <span className="text-right">
+                <span className="mono block text-[0.9rem] font-bold text-white">{row.score.toFixed(1)}</span>
+                <span className="mt-1 block">
+                  <ScoreBar score={row.score} />
                 </span>
+                <span className="mt-0.5 block text-[0.5rem] uppercase tracking-wide text-white/30">su 100</span>
               </span>
             </Link>
           ))}
@@ -135,9 +151,9 @@ export function UnifiedBoardView({
       )}
 
       <p className="mt-3 text-[0.62rem] leading-relaxed text-white/35">
-        La classifica ordina per confidenza del modello, non per guadagno: la quota EuroLeague è quella equa ricavata
-        dalla probabilità (1/probabilità), mentre per l&apos;NBA è il prezzo del book quando disponibile, con il relativo
-        EV. I due numeri non sono direttamente confrontabili: la colonna utile è la probabilità.
+        Le probabilità vengono dal modello Monte Carlo della singola lega. La quota EuroLeague è quella equa ricavata
+        dalla probabilità (1/probabilità); quella NBA è il prezzo del book quando disponibile. Per questo il confronto
+        usa il punteggio e non le quote grezze: a parità di probabilità, una quota più alta sale in classifica.
       </p>
     </>
   );

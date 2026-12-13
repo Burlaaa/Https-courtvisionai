@@ -17,7 +17,10 @@ export interface UnifiedRow {
   odds: number;
   /** "equa" = quota del modello, "book" = prezzo di un operatore. */
   oddsKind: "equa" | "book";
-  edge: number | null;
+  /** Valore rispetto alla quota equa: probabilità × quota − 1. */
+  ev: number;
+  /** 0-100: 60% probabilità + 40% valore della quota. */
+  score: number;
   confidence: number;
   rating: string;
   rationale: string;
@@ -35,11 +38,23 @@ const TTL = 5 * 60_000;
 let cache: { at: number; board: UnifiedBoard } | null = null;
 
 const withinRange = (p: number) => p >= 0.5 && p <= 0.9;
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
+/**
+ * Punteggio unico, confrontabile fra le due leghe: la probabilità pesa 60, il
+ * valore della quota 40. Il valore è probabilità × quota − 1, cioè quanto il
+ * prezzo batte la quota equa; per l'EuroLeague, che non pubblica prezzi, la
+ * quota è quella equa e il valore resta zero.
+ */
+export function scoreOf(probability: number, odds: number): { ev: number; score: number } {
+  const ev = probability * odds - 1;
+  const value = clamp01(ev);
+  return { ev, score: Math.round((0.6 * probability + 0.4 * value) * 1000) / 10 };
+}
 
 /**
  * Classifica unica: prende le giocate migliori delle due leghe e le ordina per
- * confidenza del modello. Le quote EuroLeague sono quote eque (la lega non
- * pubblica prezzi), quelle NBA arrivano dal book quando è disponibile.
+ * punteggio, così quote eque e prezzi del book stanno sullo stesso metro.
  */
 export async function getUnifiedBoard(): Promise<UnifiedBoard> {
   if (cache && Date.now() - cache.at < TTL) return cache.board;
@@ -72,7 +87,7 @@ export async function getUnifiedBoard(): Promise<UnifiedBoard> {
           probability: o.probability,
           odds: o.fairOdds,
           oddsKind: "equa" as const,
-          edge: null,
+          ...scoreOf(o.probability, o.fairOdds),
           confidence: o.confidence,
           rating: o.rating,
           rationale: o.rationale,
@@ -111,7 +126,7 @@ export async function getUnifiedBoard(): Promise<UnifiedBoard> {
           probability: p.prob,
           odds: p.decimal,
           oddsKind: "book" as const,
-          edge: Number.isFinite(p.edge) ? p.edge : null,
+          ...scoreOf(p.prob, p.decimal),
           confidence: p.confidence,
           rating: p.rating,
           rationale: p.rationale,
@@ -125,7 +140,7 @@ export async function getUnifiedBoard(): Promise<UnifiedBoard> {
     }
   })();
 
-  const rows = [...euro, ...nba].sort((a, b) => b.confidence - a.confidence || b.probability - a.probability);
+  const rows = [...euro, ...nba].sort((a, b) => b.score - a.score || b.probability - a.probability);
 
   const board: UnifiedBoard = {
     rows,
