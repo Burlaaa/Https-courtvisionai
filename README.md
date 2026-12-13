@@ -350,3 +350,4 @@ dipendenza di charting.
 - La casella **EuroLeague | NBA** nell'header cambia lega; l'NBA usa una palette blu.
 - `/quote-unite` mette in classifica unica le giocate delle due leghe: punteggio 0-100 = 60% probabilità + 40% valore della quota.
 - La dashboard dice quando la lega non gioca oggi e indica il prossimo turno.
+<!-- deploy -->
