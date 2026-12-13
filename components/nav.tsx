@@ -11,6 +11,7 @@ const links = [
   { href: "/insights", label: "Insights" },
   { href: "/compare", label: "Confronta" },
   { href: "/market", label: "Probabilità" },
+  { href: "/quote-unite", label: "Quote unite" },
   { href: "/picks", label: "Migliori" },
   { href: "/builder", label: "Multipla" },
   { href: "/analyst", label: "Analista AI" },

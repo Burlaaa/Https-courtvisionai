@@ -161,21 +161,47 @@ export interface RosterPlayer {
 
 const now = () => new Date();
 
+/**
+ * Il calendario della lega è quello di Roma: il server (Vercel in UTC, container
+ * in altri fusi) non deve decidere che giorno è, altrimenti la dashboard mostra
+ * lo slate di ieri.
+ */
+export const LEAGUE_TZ = "Europe/Rome";
+
+/** Giorno di lega in formato ISO, indipendente dal fuso del server. */
+function leagueDate(at: Date = now()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: LEAGUE_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(at);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? "01";
+  return `${pick("year")}-${pick("month")}-${pick("day")}`;
+}
+
+/** Giorno di lega con offset in giorni, formato YYYYMMDD usato dalle API. */
+export function leagueYmd(offset = 0): string {
+  const [y, m, d] = leagueDate().split("-").map(Number);
+  const at = new Date(Date.UTC(y, m - 1, d + offset));
+  return `${at.getUTCFullYear()}${String(at.getUTCMonth() + 1).padStart(2, "0")}${String(at.getUTCDate()).padStart(2, "0")}`;
+}
+
 /** La stagione EuroLeague parte a inizio ottobre: il codice è l'anno di inizio. */
 export function seasonCode(at: Date = now()): string {
-  const year = at.getFullYear();
-  return `E${at.getMonth() >= 6 ? year : year - 1}`;
+  const [year, month] = leagueDate(at).split("-").map(Number);
+  return `E${month >= 7 ? year : year - 1}`;
 }
 
 export const SEASON_CODE = seasonCode();
 export const SEASON_LABEL = `${SEASON_CODE.slice(1)}-${String(Number(SEASON_CODE.slice(1)) + 1).slice(2)}`;
 
 export function ymd(d: Date): string {
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  return leagueDate(d).replaceAll("-", "");
 }
 
-function isoDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function isoDay(d: Date = now()): string {
+  return leagueDate(d);
 }
 
 /* ---------------------------------------------------------------- fetch --- */
@@ -440,13 +466,11 @@ export async function getScoreboard(date?: string): Promise<Game[]> {
     .sort((a, b) => +new Date(a.date) - +new Date(b.date));
 }
 
-/** Restituisce il primo slate con partite: oggi, domani, ieri, dopodomani. */
+/** Primo slate con partite: oggi, poi i giorni a venire, ieri solo come ultima risorsa. */
 export async function getSlate(): Promise<{ games: Game[]; date: string; label: string }> {
-  const today = now();
-  for (const offset of [0, 1, -1, 2]) {
-    const d = new Date(today);
-    d.setDate(d.getDate() + offset);
-    const games = await getScoreboard(ymd(d));
+  for (const offset of [0, 1, 2, 3, -1]) {
+    const date = leagueYmd(offset);
+    const games = await getScoreboard(date);
     if (games.length) {
       const firstTip = games[0]?.date ? +new Date(games[0].date) : NaN;
       const hoursAway = Number.isFinite(firstTip) ? (firstTip - Date.now()) / 3_600_000 : 99;
@@ -460,11 +484,18 @@ export async function getSlate(): Promise<{ games: Game[]; date: string; label: 
                 ? "Stanotte"
                 : "Domani"
               : `Tra ${offset} giorni`;
-      const dayLabel = d.toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
-      return { games, date: ymd(d), label: `${base} · ${dayLabel}` };
+      const y = Number(date.slice(0, 4));
+      const m = Number(date.slice(4, 6));
+      const d = Number(date.slice(6, 8));
+      const dayLabel = new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("it-IT", {
+        day: "2-digit",
+        month: "short",
+        timeZone: "Europe/Rome",
+      });
+      return { games, date, label: `${base} · ${dayLabel}` };
     }
   }
-  return { games: [], date: ymd(today), label: "Oggi" };
+  return { games: [], date: leagueYmd(0), label: "Oggi" };
 }
 
 export async function getTeamSchedule(teamId: string): Promise<Game[]> {

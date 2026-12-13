@@ -10,6 +10,7 @@ const links = [
   { href: "/nba/players", label: "Giocatori" },
   { href: "/nba/insights", label: "Insights" },
   { href: "/nba/market", label: "Mercato" },
+  { href: "/nba/quote-unite", label: "Quote unite" },
   { href: "/nba/builder", label: "Crea bet" },
   { href: "/nba/analyst", label: "Analista AI" },
 ];

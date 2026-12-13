@@ -1,4 +1,4 @@
-import { gameFromSummary, getGameSummary, getScoreboard, ymd, type Game, type Json } from "./euroleague";
+import { gameFromSummary, getGameSummary, getScoreboard, leagueYmd, type Game, type Json } from "./euroleague";
 import { boxPlayers } from "./analytics";
 import { buildHighlights, type Highlight } from "./highlights";
 
@@ -118,11 +118,8 @@ function labelFor(date: string): string {
  * few days instead of assuming "yesterday".
  */
 export async function getNightSlate(): Promise<NightSlate> {
-  const now = new Date();
   for (let off = 0; off < LOOKBACK; off += 1) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - off);
-    const date = ymd(d);
+    const date = leagueYmd(-off);
     const games = await getScoreboard(date);
     const finals = games
       .filter((g) => g.status.completed && g.home.id && g.away.id)
@@ -131,7 +128,7 @@ export async function getNightSlate(): Promise<NightSlate> {
       return { games: finals, date, label: labelFor(date) };
     }
   }
-  const date = ymd(now);
+  const date = leagueYmd(0);
   return { games: [], date, label: labelFor(date) };
 }
 
